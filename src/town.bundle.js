@@ -35791,7 +35791,7 @@ void main() {
     welcomeMap: ["\u5148\u70B9\u51FB\u7BAD\u5934\u4E0B\u7684\u5411\u5BFC\u9F20\uFF0C\u542C\u5B8C\u4ECB\u7ECD\u518D\u5F00\u59CB\u63A2\u7D22", "Click the guide beneath the arrow before exploring", "Pulsa el gu\xEDa bajo la flecha antes de explorar"],
     welcome: ["\u5148\u6CBF\u7BAD\u5934\u627E\u5230\u5411\u5BFC\u9F20 \xB7 WASD / \u65B9\u5411\u952E\u884C\u8D70 \xB7 \u9760\u8FD1\u540E\u6309 E", "Follow the arrows to the guide \xB7 WASD / arrows to walk \xB7 E to talk", "Sigue las flechas hasta el gu\xEDa \xB7 WASD / flechas para caminar \xB7 E para hablar"],
     introduction: ["\u6B22\u8FCE\u6765\u5230\u77E5\u8BC6\u68EE\u6797\uFF01\u5148\u8BA4\u4E2A\u8DEF\uFF1A\u4E94\u5904\u8425\u5730\u5404\u6709\u4E09\u9053\u5C0F\u95EE\u9898\uFF0C\u7B54\u5BF9\u4F1A\u6536\u4E0B\u4E00\u7247\u77E5\u8BC6\u53F6\u3002\u7B54\u9519\u4E5F\u522B\u614C\uFF0C\u542C\u5B8C\u89E3\u91CA\u8FD8\u80FD\u518D\u8BD5\u3002\u60F3\u590D\u4E60\u5C31\u6765\u627E\u6211\uFF0C\u6211\u628A\u4F60\u5B66\u8FC7\u7684\u77E5\u8BC6\u90FD\u8BB0\u7740\u3002", "Welcome to the forest! Each of the five camps has three questions. Correct answers earn knowledge leaves. Miss one? Read the explanation and try again. Come back to me whenever you want to review what you have learned.", "\xA1Bienvenido al bosque! Cada uno de los cinco campamentos tiene tres preguntas. Las respuestas correctas dan hojas de conocimiento. Si fallas, lee la explicaci\xF3n e int\xE9ntalo de nuevo. Vuelve a verme cuando quieras repasar lo aprendido."],
-    controls: ["\u8D70\u8DEF\u7528 WASD \u6216\u65B9\u5411\u952E\uFF0C\u62D6\u52A8\u753B\u9762\u8F6C\u5934\u3002\u5230\u6211\u6216\u7F16\u53F7\u96D5\u50CF\u65C1\u6309 E\uFF0C\u5C31\u80FD\u804A\u5929\u6216\u7B54\u9898\u3002\u60F3\u4FEF\u77B0\u68EE\u6797\uFF0C\u70B9\u53F3\u4E0A\u89D2\u5207\u6362\uFF1BEsc \u6536\u8D77\u5BF9\u8BDD\uFF0C\u518D\u6309\u4E00\u6B21\u8FD4\u56DE\u5C0F\u9547\u3002", "Walk with WASD or arrows, drag to look, and press E beside me or a numbered statue. Switch views at the top right. Esc closes dialogue; press it again to return to town.", "Camina con WASD o las flechas, arrastra para mirar y pulsa E junto a m\xED o una estatua numerada. Cambia de vista arriba a la derecha. Esc cierra el di\xE1logo; otra pulsaci\xF3n vuelve al pueblo."],
+    controls: ["\u8D70\u8DEF\u7528 WASD \u6216\u65B9\u5411\u952E\uFF0C\u62D6\u52A8\u753B\u9762\u8F6C\u5934\uFF0C\u7A7A\u683C\u8DF3\u8DC3\u3002\u5230\u6211\u6216\u7F16\u53F7\u96D5\u50CF\u65C1\u6309 E\uFF0C\u5C31\u80FD\u804A\u5929\u6216\u7B54\u9898\u3002\u60F3\u4FEF\u77B0\u68EE\u6797\uFF0C\u70B9\u53F3\u4E0A\u89D2\u5207\u6362\uFF1BEsc \u6536\u8D77\u5BF9\u8BDD\uFF0C\u518D\u6309\u4E00\u6B21\u8FD4\u56DE\u5C0F\u9547\u3002", "Walk with WASD or arrows, drag to look, Space to jump, and press E beside me or a numbered statue. Switch views at the top right. Esc closes dialogue; press it again to return to town.", "Camina con WASD o las flechas, arrastra para mirar, usa Espacio para saltar y pulsa E junto a m\xED o una estatua numerada. Cambia de vista arriba a la derecha. Esc cierra el di\xE1logo; otra pulsaci\xF3n vuelve al pueblo."],
     silly: ["\u61C2\u4E86\uFF0C\u6211\u7684\u8111\u5B50\u5DF2\u7ECF\u957F\u51FA\u53F6\u5B50\u4E86\u3002", "Got it. My brain is growing leaves.", "Entendido. Ya me brotan hojas del cerebro."],
     leave: ["\u5148\u79BB\u5F00\u4E00\u4F1A\u513F", "Leave for a moment", "Me voy un momento"],
     review: ["\u5E2E\u6211\u590D\u4E60\u4E00\u4E0B", "Let\u2019s review", "Vamos a repasar"],
@@ -36028,6 +36028,7 @@ void main() {
     } catch {
     }
     let draw = null, scene = null, camera = null, frame = 0, resize = null, clock = 0, mode = "map", yaw = 0, drag = null, active = -1, question = null, answered = false, view = "map", lastFocus = null, toastTimer = 0;
+    let jumpHeight = 0, jumpVelocity = 0;
     const keys = /* @__PURE__ */ new Set(), player = new Vector3(0, 0.1, 10), colliders = [], markers = [], decorations = [], look = new Vector3(), raycaster = new Raycaster();
     const targetCamera = new Vector3(20, 25, 29), targetLook = new Vector3(0, 0, -1);
     let avatar = null, treeCrown = null, navigator2 = null, roster = [], rosterKey = "", ownerId = "main", welcomed = false, guideArrow = null, createVisitor = null, waterMaterials = [], allResidents = [], mainResident = null;
@@ -36180,6 +36181,7 @@ void main() {
       }
     }
     function panel(title) {
+      jumpHeight = jumpVelocity = 0;
       clearInterval(guideTimer);
       guideAdvance = null;
       card.classList.remove("forest-dialogue");
@@ -36474,8 +36476,13 @@ void main() {
         const f = Number(keys.has("KeyW") || keys.has("ArrowUp") || keys.has("forward")) - Number(keys.has("KeyS") || keys.has("ArrowDown") || keys.has("back")), s = Number(keys.has("KeyD") || keys.has("ArrowRight") || keys.has("right")) - Number(keys.has("KeyA") || keys.has("ArrowLeft") || keys.has("left")), scale = dt * 3 / Math.max(1, Math.hypot(f, s)), dx = (-Math.sin(yaw) * f + Math.cos(yaw) * s) * scale, dz = (-Math.cos(yaw) * f - Math.sin(yaw) * s) * scale;
         if (canWalk2(player.x + dx, player.z)) player.x += dx;
         if (canWalk2(player.x, player.z + dz)) player.z += dz;
-        camera.position.set(player.x, 0.52, player.z);
-        camera.lookAt(player.x - Math.sin(yaw) * 4, 0.52, player.z - Math.cos(yaw) * 4);
+        if (jumpHeight > 0 || jumpVelocity > 0) {
+          jumpVelocity -= 10 * dt;
+          jumpHeight = Math.max(0, jumpHeight + jumpVelocity * dt);
+          if (jumpHeight === 0) jumpVelocity = 0;
+        }
+        camera.position.set(player.x, 0.52 + jumpHeight, player.z);
+        camera.lookAt(player.x - Math.sin(yaw) * 4, 0.52 + jumpHeight, player.z - Math.cos(yaw) * 4);
       } else if (mode === "map") {
         camera.position.lerp(targetCamera, 1 - Math.exp(-5 * dt));
         look.lerp(targetLook, 1 - Math.exp(-5 * dt));
@@ -36497,6 +36504,7 @@ void main() {
     }
     function open(event) {
       if (!overlay.hidden) return;
+      jumpHeight = jumpVelocity = 0;
       lastFocus = document.activeElement;
       window.TownApp?.stopFirstPerson();
       window.TownApp?.clearFocus?.(false);
@@ -36580,6 +36588,7 @@ void main() {
     overlay.querySelector('[data-action="exit"]').onclick = exit;
     overlay.querySelector('[data-action="view"]').onclick = () => {
       closeCard();
+      jumpHeight = jumpVelocity = 0;
       mode = mode === "map" ? "walk" : "map";
       if (mode === "map") {
         targetCamera.set(20, 25, 29);
@@ -36687,6 +36696,7 @@ void main() {
         e.preventDefault();
         if (mode === "walk") {
           keys.add(e.code);
+          if (e.code === "Space" && !e.repeat && jumpHeight === 0 && jumpVelocity === 0) jumpVelocity = 4;
           if (e.code === "KeyE" && !e.repeat) interact();
         } else if (e.code.startsWith("Arrow")) {
           active = (active + (e.code === "ArrowLeft" || e.code === "ArrowUp" ? -1 : 1) + glades.length) % glades.length;
