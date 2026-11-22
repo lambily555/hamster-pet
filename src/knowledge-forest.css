@@ -19,3 +19,13 @@
 #knowledgeForest h1,#knowledgeForest h2{color:#304333;text-shadow:none}#knowledgeForest .forest-header::before,#knowledgeForest .forest-header::after,#knowledgeForest .forest-card-head::before,#knowledgeForest .forest-card-head::after{content:none}
 
 #knowledgeForest .forest-hover{position:absolute;z-index:8;max-width:min(300px,calc(100vw - 24px));padding:8px 12px;border:1px solid #8b9b74;border-radius:10px;background:#fff9ed;color:#304333;font-size:14px;line-height:1.4;pointer-events:none;box-shadow:0 3px 12px #26372122}
+
+#knowledgeForest[data-view="walk"] .forest-stations,#knowledgeForest[data-view="walk"] .forest-caption,#knowledgeForest[data-view="walk"] .forest-header small,#knowledgeForest[data-view="walk"] .forest-header p{display:none}
+#knowledgeForest[data-view="walk"] .forest-header h1{font-size:22px;margin:0}
+#knowledgeForest .forest-card.forest-dialogue{left:18%;right:18%;bottom:5%;width:auto;max-height:52%;padding:12px 16px;background:transparent;border:0;border-radius:0;box-shadow:none;overflow:auto}
+#knowledgeForest .forest-dialogue .forest-card-head button{display:none}
+#knowledgeForest .forest-dialogue h2,#knowledgeForest .forest-dialogue .forest-question,#knowledgeForest .forest-dialogue .forest-options button{font-family:"Arial Rounded MT Bold","Microsoft YaHei",sans-serif;font-weight:750;color:white;text-shadow:-1px -1px 0 #30291f,1px -1px 0 #30291f,-1px 1px 0 #30291f,1px 1px 0 #30291f}
+#knowledgeForest .forest-dialogue .forest-question{font-size:clamp(17px,2vw,25px);line-height:1.5;margin:10px 0}
+#knowledgeForest .forest-dialogue .forest-options button{border:1px solid transparent;background:transparent;text-align:left;border-radius:9px;padding:7px 12px;min-height:38px;font-size:clamp(15px,1.5vw,20px);text-decoration:none}
+#knowledgeForest .forest-dialogue .forest-options button:hover,#knowledgeForest .forest-dialogue .forest-options button:focus-visible{border-color:white;background:#ffffff25;outline:none}
+@media(max-height:600px){#knowledgeForest .forest-card.forest-dialogue{left:13%;right:13%;bottom:3%;max-height:65%;padding:8px 12px}.forest-dialogue .forest-options{gap:2px}}

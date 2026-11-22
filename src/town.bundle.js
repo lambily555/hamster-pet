@@ -35791,6 +35791,10 @@ void main() {
     welcomeMap: ["\u5148\u70B9\u51FB\u7BAD\u5934\u4E0B\u7684\u5411\u5BFC\u9F20\uFF0C\u542C\u5B8C\u4ECB\u7ECD\u518D\u5F00\u59CB\u63A2\u7D22", "Click the guide beneath the arrow before exploring", "Pulsa el gu\xEDa bajo la flecha antes de explorar"],
     welcome: ["\u5148\u6CBF\u7BAD\u5934\u627E\u5230\u5411\u5BFC\u9F20 \xB7 WASD / \u65B9\u5411\u952E\u884C\u8D70 \xB7 \u9760\u8FD1\u540E\u6309 E", "Follow the arrows to the guide \xB7 WASD / arrows to walk \xB7 E to talk", "Sigue las flechas hasta el gu\xEDa \xB7 WASD / flechas para caminar \xB7 E para hablar"],
     introduction: ["\u6B22\u8FCE\u6765\u5230\u77E5\u8BC6\u68EE\u6797\uFF01\u5148\u8BA4\u4E2A\u8DEF\uFF1A\u4E94\u5904\u8425\u5730\u5404\u6709\u4E09\u9053\u5C0F\u95EE\u9898\uFF0C\u7B54\u5BF9\u4F1A\u6536\u4E0B\u4E00\u7247\u77E5\u8BC6\u53F6\u3002\u7B54\u9519\u4E5F\u522B\u614C\uFF0C\u542C\u5B8C\u89E3\u91CA\u8FD8\u80FD\u518D\u8BD5\u3002\u60F3\u590D\u4E60\u5C31\u6765\u627E\u6211\uFF0C\u6211\u628A\u4F60\u5B66\u8FC7\u7684\u77E5\u8BC6\u90FD\u8BB0\u7740\u3002", "Welcome to the forest! Each of the five camps has three questions. Correct answers earn knowledge leaves. Miss one? Read the explanation and try again. Come back to me whenever you want to review what you have learned.", "\xA1Bienvenido al bosque! Cada uno de los cinco campamentos tiene tres preguntas. Las respuestas correctas dan hojas de conocimiento. Si fallas, lee la explicaci\xF3n e int\xE9ntalo de nuevo. Vuelve a verme cuando quieras repasar lo aprendido."],
+    controls: ["\u8D70\u8DEF\u7528 WASD \u6216\u65B9\u5411\u952E\uFF0C\u62D6\u52A8\u753B\u9762\u8F6C\u5934\u3002\u5230\u6211\u6216\u7F16\u53F7\u96D5\u50CF\u65C1\u6309 E\uFF0C\u5C31\u80FD\u804A\u5929\u6216\u7B54\u9898\u3002\u60F3\u4FEF\u77B0\u68EE\u6797\uFF0C\u70B9\u53F3\u4E0A\u89D2\u5207\u6362\uFF1BEsc \u6536\u8D77\u5BF9\u8BDD\uFF0C\u518D\u6309\u4E00\u6B21\u8FD4\u56DE\u5C0F\u9547\u3002", "Walk with WASD or arrows, drag to look, and press E beside me or a numbered statue. Switch views at the top right. Esc closes dialogue; press it again to return to town.", "Camina con WASD o las flechas, arrastra para mirar y pulsa E junto a m\xED o una estatua numerada. Cambia de vista arriba a la derecha. Esc cierra el di\xE1logo; otra pulsaci\xF3n vuelve al pueblo."],
+    silly: ["\u61C2\u4E86\uFF0C\u6211\u7684\u8111\u5B50\u5DF2\u7ECF\u957F\u51FA\u53F6\u5B50\u4E86\u3002", "Got it. My brain is growing leaves.", "Entendido. Ya me brotan hojas del cerebro."],
+    leave: ["\u5148\u79BB\u5F00\u4E00\u4F1A\u513F", "Leave for a moment", "Me voy un momento"],
+    review: ["\u5E2E\u6211\u590D\u4E60\u4E00\u4E0B", "Let\u2019s review", "Vamos a repasar"],
     begin: ["\u660E\u767D\u5566\uFF0C\u5F00\u59CB\u63A2\u7D22", "Got it. Let\u2019s explore", "Entendido. A explorar"],
     leaves: ["\u77E5\u8BC6\u53F6\u7247", "Knowledge leaves", "Hojas de conocimiento"],
     hint: ["\u5DE6\u952E\u62D6\u52A8\u65CB\u8F6C \xB7 \u53F3\u952E\u62D6\u52A8\u5E73\u79FB \xB7 \u6EDA\u8F6E\u7F29\u653E \xB7 \u70B9\u51FB\u8425\u5730\u7B54\u9898", "Drag to orbit \xB7 Right-drag to pan \xB7 Scroll to zoom \xB7 Click a camp", "Arrastra para girar \xB7 Bot\xF3n derecho para desplazar \xB7 Rueda para acercar \xB7 Pulsa un campamento"],
@@ -36028,6 +36032,8 @@ void main() {
     const targetCamera = new Vector3(20, 25, 29), targetLook = new Vector3(0, 0, -1);
     let avatar = null, treeCrown = null, navigator2 = null, roster = [], rosterKey = "", ownerId = "main", welcomed = false, guideArrow = null, createVisitor = null, waterMaterials = [], allResidents = [], mainResident = null;
     const visitorRigs = /* @__PURE__ */ new Map();
+    let guideTimer = 0, guideAdvance = null;
+    const stationLabels = [];
     const nameLabels = [];
     const hoverTip = overlay.querySelector(".forest-hover");
     let hoverPointer = null, lastHoverAt = 0;
@@ -36156,7 +36162,9 @@ void main() {
       overlay.querySelector('[data-action="view"]').textContent = tr(mode === "map" ? "walk" : "map");
       overlay.querySelector(".forest-progress").textContent = `\u2726 ${progress.learned.length} / ${questions.length} \xB7 ${tr("leaves")}`;
       overlay.querySelector(".forest-caption").textContent = !welcomed ? tr(mode === "walk" ? "welcome" : "welcomeMap") : progress.learned.length === questions.length ? tr("complete") : tr(mode === "map" ? "hint" : "walkHint");
-      overlay.querySelector(".forest-touch").hidden = mode !== "walk";
+      overlay.dataset.view = mode;
+      overlay.querySelector(".forest-touch").hidden = mode !== "walk" || !matchMedia("(pointer: coarse)").matches;
+      stationLabels.forEach((label) => label.visible = mode === "walk");
       const nav = overlay.querySelector("nav");
       nav.replaceChildren();
       glades.forEach((g, i2) => {
@@ -36172,6 +36180,9 @@ void main() {
       }
     }
     function panel(title) {
+      clearInterval(guideTimer);
+      guideAdvance = null;
+      card.classList.remove("forest-dialogue");
       card.replaceChildren();
       card.hidden = false;
       const header = document.createElement("div"), h = document.createElement("h2");
@@ -36191,6 +36202,9 @@ void main() {
       return p;
     }
     function closeCard() {
+      clearInterval(guideTimer);
+      guideAdvance = null;
+      card.classList.remove("forest-dialogue");
       card.hidden = true;
       view = "map";
       question = null;
@@ -36266,36 +36280,26 @@ void main() {
       card.append(next);
       next.focus({ preventScroll: true });
     }
-    function showGuide() {
-      clearTimeout(toastTimer);
-      toast.textContent = "";
-      if (mode === "map") {
-        targetLook.set(0, 0.7, 8);
-        targetCamera.set(5, 6, 15);
+    function finishWelcome() {
+      let visits = {};
+      try {
+        visits = JSON.parse(localStorage.getItem("shushu.knowledge-forest.welcome.v1") || "{}") || {};
+      } catch {
       }
-      view = welcomed ? "guide" : "welcome";
-      panel((residentName(roster[0]) ? residentName(roster[0]) + " \xB7 " : "") + tr("guide"));
-      paragraph(tr("introduction"));
-      if (!welcomed) {
-        card.append(button(tr("begin"), () => {
-          let visits = {};
-          try {
-            visits = JSON.parse(localStorage.getItem("shushu.knowledge-forest.welcome.v1") || "{}") || {};
-          } catch {
-          }
-          welcomed = true;
-          try {
-            visits[ownerId] = true;
-            localStorage.setItem("shushu.knowledge-forest.welcome.v1", JSON.stringify(visits));
-          } catch {
-            notify(tr("storage"));
-          }
-          guideArrow.visible = false;
-          closeCard();
-          refresh();
-        }, "forest-primary"));
-        return;
+      welcomed = true;
+      try {
+        visits[ownerId] = true;
+        localStorage.setItem("shushu.knowledge-forest.welcome.v1", JSON.stringify(visits));
+      } catch {
+        notify(tr("storage"));
       }
+      guideArrow.visible = false;
+      closeCard();
+      refresh();
+    }
+    function showReview() {
+      view = "review";
+      panel(tr("review"));
       paragraph(tr("note"));
       if (!progress.learned.length) paragraph(tr("empty"));
       for (const q of questions.filter((q2) => progress.learned.includes(q2.id))) {
@@ -36310,6 +36314,52 @@ void main() {
         const p = paragraph(name + ": " + url, "forest-source");
         p.style.overflowWrap = "anywhere";
       });
+    }
+    function showGuide() {
+      clearTimeout(toastTimer);
+      toast.textContent = "";
+      if (mode === "map") {
+        targetLook.set(0, 0.7, 8);
+        targetCamera.set(5, 6, 15);
+      }
+      view = welcomed ? "guide" : "welcome";
+      const lines = [tr("introduction"), tr("controls")];
+      let index = 0;
+      function line() {
+        panel(residentName(roster[0]) || tr("guide"));
+        card.classList.add("forest-dialogue");
+        const text = paragraph("", "forest-question"), full = Array.from(lines[index]);
+        let cursor = 0;
+        const options = document.createElement("div");
+        options.className = "forest-options";
+        options.hidden = true;
+        card.append(options);
+        const choices = index === 0 ? [[tr("begin"), next], [tr("silly"), next], [tr("leave"), closeCard]] : [[tr("begin"), finishWelcome], [tr("review"), () => {
+          finishWelcome();
+          showReview();
+        }], [tr("leave"), closeCard]];
+        choices.forEach(([label, action]) => options.append(button(label, action)));
+        function next() {
+          index++;
+          line();
+        }
+        guideTimer = setInterval(() => {
+          text.textContent += full[cursor++];
+          if (cursor >= full.length) {
+            clearInterval(guideTimer);
+            options.hidden = false;
+          }
+        }, 28);
+        guideAdvance = () => {
+          if (cursor < full.length) {
+            clearInterval(guideTimer);
+            text.textContent = full.join("");
+            cursor = full.length;
+            options.hidden = false;
+          } else if (index === 0) next();
+        };
+      }
+      line();
     }
     function makeScene() {
       if (!draw) draw = new WebGLRenderer({ canvas, antialias: true });
@@ -36357,6 +36407,24 @@ void main() {
         scene.add(arrow);
       }
       paintResidents();
+      glades.forEach((g, i2) => {
+        const c = document.createElement("canvas");
+        c.width = c.height = 128;
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = "#fff9e9";
+        ctx.beginPath();
+        ctx.arc(64, 64, 54, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#304333";
+        ctx.font = "bold 60px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(String(i2 + 1).padStart(2, "0"), 64, 85);
+        const label = new Sprite(new SpriteMaterial({ map: new CanvasTexture(c), depthTest: true }));
+        label.position.set(g.x, 2.1, g.z);
+        label.scale.set(0.65, 0.65, 1);
+        scene.add(label);
+        stationLabels.push(label);
+      });
       resize = () => {
         const w = overlay.clientWidth, h = overlay.clientHeight;
         if (!w || !h) return;
@@ -36484,6 +36552,7 @@ void main() {
       treeCrown = null;
       visitorRigs.clear();
       nameLabels.length = 0;
+      stationLabels.length = 0;
       markers.length = colliders.length = decorations.length = 0;
       lastFocus?.focus({ preventScroll: true });
     }
@@ -36526,6 +36595,9 @@ void main() {
         keys.add(b.dataset.move);
       };
       b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => keys.delete(b.dataset.move);
+    });
+    card.addEventListener("click", (e) => {
+      if (!e.target.closest("button,details,a")) guideAdvance?.();
     });
     canvas.oncontextmenu = (e) => e.preventDefault();
     canvas.onpointerdown = (e) => {
@@ -36604,7 +36676,13 @@ void main() {
         }
         return;
       }
-      if (!card.hidden) return;
+      if (!card.hidden) {
+        if (guideAdvance && !e.repeat && !(e.target.closest?.("button") && ["Enter", "Space"].includes(e.code)) && !["Tab", "ShiftLeft", "ShiftRight", "ControlLeft", "ControlRight", "AltLeft", "AltRight"].includes(e.code)) {
+          e.preventDefault();
+          guideAdvance();
+        }
+        return;
+      }
       if (["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space", "KeyE"].includes(e.code)) {
         e.preventDefault();
         if (mode === "walk") {
@@ -36630,6 +36708,7 @@ void main() {
       refresh();
       if (!overlay.hidden && view === "quiz" && question) showQuestion(question);
       else if (!overlay.hidden && ["guide", "welcome"].includes(view)) showGuide();
+      else if (!overlay.hidden && view === "review") showReview();
       if (!overlay.hidden) paintResidents();
     });
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
