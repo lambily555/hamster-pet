@@ -76,3 +76,11 @@
 
 ## Knowledge Forest (2026-11-20)
 Forest terrain geometry and question text are original project content. Forest hamsters reuse the existing licensed hamster FBX and textures documented above. src/forest-surfaces.js generates original shared color and normal maps for grass, soil, gravel, stone, wood, bark, foliage, roof, enamel, metal and rippled water; no new external textures are included. docs/knowledge-forest.png is an in-app render of these assets. Care sources are credited in src/forest-knowledge.js and README.
+
+## Mint Pet Hamster trial / Mint居民模型试用（2026-11-28）
+
+- Source: https://mint.gg/free-3d-models/pet-hamster
+- Author/provider: Mint; AI-generated static model. License: CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/ . The provider permits commercial use, modification and redistribution.
+- `assets/models/mint-hamster/hamster.glb` is the unmodified download. `hamster-rigged.glb` adds project-created skin weights, eight bones and five basic animation clips. `scripts/rig-mint-hamster.py` reproduces this derivative with Python 3; Python is not needed to run the app.
+- Mint's original asset contains no skeleton or animations. Added animations are a limited prototype, not supplied by Mint. No face, finger or eyelid rig is included.
+- The requested Sketchfab hamster by Hariidesu (https://sketchfab.com/3d-models/hamster-e9b90769611e41cdb28476d9f0284ff5) is NOT included. Its API lists CC BY 4.0 and zero animations, but the official source download requires authentication; rigging and redistribution remain pending receipt and inspection of the source file.

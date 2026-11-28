@@ -36822,499 +36822,6 @@ void main() {
   }
   window.createTownPhoneModel = createPhoneModel;
 
-  // src/town-trees.js
-  function createBoundaryTrees() {
-    const group = new Group();
-    group.name = "\u5916\u56F4\u6811\u6728";
-    const count = 34, trunks = new InstancedMesh(new CylinderGeometry(0.065, 0.11, 0.65, 9), worldMaterial("bark", 8414285), count);
-    const branches = new InstancedMesh(new CylinderGeometry(0.016, 0.035, 1, 7), trunks.material, count * 3);
-    const crowns = new InstancedMesh(new SphereGeometry(1, 9, 7), worldMaterial("foliage", 8100704), count * 7);
-    const leaves = new InstancedMesh(new SphereGeometry(1, 5, 3), worldMaterial("foliage", 9414508), count * 42);
-    const dummy = new Object3D(), up = new Vector3(0, 1, 0), color = new Color();
-    const put = (batch, index, x2, y, z, sx, sy, sz, yaw = 0) => {
-      dummy.position.set(x2, y, z);
-      dummy.rotation.set(0, yaw, 0);
-      dummy.scale.set(sx, sy, sz);
-      dummy.updateMatrix();
-      batch.setMatrixAt(index, dummy.matrix);
-    };
-    for (let i2 = 0; i2 < count; i2++) {
-      const angle = i2 / count * Math.PI * 2, x2 = Math.cos(angle) * 17.1, z = Math.sin(angle) * 17.1, height = 0.94 + i2 % 5 * 0.035;
-      put(trunks, i2, x2, 0.325 * height, z, 1, height, 1);
-      for (let j = 0; j < 3; j++) {
-        const a = angle + j * Math.PI * 2 / 3, start = new Vector3(x2, 0.4 * height, z), end = new Vector3(x2 + Math.cos(a) * 0.2, 0.8 * height, z + Math.sin(a) * 0.2), direction = end.clone().sub(start);
-        dummy.position.copy(start).lerp(end, 0.5);
-        dummy.quaternion.setFromUnitVectors(up, direction.clone().normalize());
-        dummy.scale.set(1, direction.length(), 1);
-        dummy.updateMatrix();
-        branches.setMatrixAt(i2 * 3 + j, dummy.matrix);
-      }
-      for (let j = 0; j < 7; j++) {
-        const a = j * 2.4 + angle, r = j === 6 ? 0 : 0.2, y = j === 6 ? 1.02 : 0.78 + j % 2 * 0.13;
-        put(crowns, i2 * 7 + j, x2 + Math.cos(a) * r, y * height, z + Math.sin(a) * r, 0.21, 0.23 * height, 0.2, a);
-        crowns.setColorAt(i2 * 7 + j, color.setHSL(0.25 + i2 % 3 * 0.012, 0.23, 0.68 + j % 3 * 0.04));
-      }
-      for (let j = 0; j < 42; j++) {
-        const cluster = j % 7, a = cluster * 2.4 + angle, r = cluster === 6 ? 0 : 0.2, cy = cluster === 6 ? 1.02 : 0.78 + cluster % 2 * 0.13;
-        const phi = j * 2.39996, theta = (Math.floor(j / 7) + 0.5) * Math.PI / 6, normal = new Vector3(Math.sin(theta) * Math.cos(phi), Math.cos(theta), Math.sin(theta) * Math.sin(phi));
-        dummy.position.set(x2 + Math.cos(a) * r + normal.x * 0.21, (cy + normal.y * 0.23) * height, z + Math.sin(a) * r + normal.z * 0.2);
-        dummy.quaternion.setFromUnitVectors(up, normal);
-        dummy.scale.set(0.08, 0.014, 0.042);
-        dummy.updateMatrix();
-        leaves.setMatrixAt(i2 * 42 + j, dummy.matrix);
-        leaves.setColorAt(i2 * 42 + j, color.setHSL(0.23 + j % 3 * 0.015, 0.28, 0.65 + j % 4 * 0.04));
-      }
-    }
-    for (const mesh of [trunks, branches, crowns, leaves]) {
-      mesh.receiveShadow = true;
-      mesh.castShadow = mesh !== leaves;
-      mesh.computeBoundingSphere();
-      group.add(mesh);
-    }
-    group.userData.treeCount = count;
-    return group;
-  }
-
-  // src/town-surfaces.js
-  var maps3 = /* @__PURE__ */ new Map();
-  var loader = new TextureLoader();
-  function texture(kind, channel) {
-    const key2 = kind + "-" + channel;
-    if (maps3.has(key2)) return maps3.get(key2);
-    const map = loader.load("../assets/town-materials/" + key2 + ".jpg");
-    map.wrapS = map.wrapT = RepeatWrapping;
-    map.anisotropy = 4;
-    if (channel === "Color") map.colorSpace = SRGBColorSpace;
-    maps3.set(key2, map);
-    return map;
-  }
-  var buildingSurfaceStyles = {
-    "\u9F20\u9F20\u5C0F\u5C4B": { floor: "wood", tint: 16772559, roughness: 0.68, wall: "plaster", wallTint: 15916996 },
-    "\u9F20\u9F20\u5B66\u6821": { floor: "linoleum", tint: 13359558, roughness: 0.8, wall: "wainscot", wallTint: 16774364 },
-    "\u5BA0\u7269\u4E4B\u5BB6": { floor: "terrazzo", tint: 16773341, roughness: 0.65, wall: "paint", wallTint: 15980989 },
-    "\u96F6\u98DF\u94FA": { floor: "ceramic", tint: 16777215, roughness: 0.28, wall: "subway", wallTint: 14282211 },
-    "\u9F20\u9F20\u996D\u9986": { floor: "terracotta", tint: 15250323, roughness: 0.82, wall: "brick", wallTint: 15852233 },
-    "Mariah Carey\u540D\u4EBA\u5802": { floor: "ceramic", tint: 16777215, roughness: 0.22, wall: "fluted", wallTint: 16184561 },
-    "\u8BCA\u6240": { floor: "ceramic", tint: 15923447, roughness: 0.32, wall: "subway", wallTint: 14938606 },
-    "\u7EAA\u5FF5\u9986": { floor: "limestone", tint: 14931901, roughness: 0.8, wall: "plaster", wallTint: 15787471 },
-    "\u6BA1\u4EEA\u9986": { floor: "slate", tint: 11647416, roughness: 0.85, wall: "paint", wallTint: 15067621 }
-  };
-  function surfaceTexture(kind) {
-    if (maps3.has(kind)) return maps3.get(kind);
-    const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = 256;
-    const ctx = canvas.getContext("2d");
-    ctx.fillStyle = kind === "wainscot" ? "#eee4d4" : "#f6f5f1";
-    ctx.fillRect(0, 0, 256, 256);
-    const noise3 = (i2) => {
-      const n = Math.sin(i2 * 127.1 + 31.7) * 43758.5453;
-      return n - Math.floor(n);
-    };
-    if (["plaster", "paint", "linoleum", "limestone", "slate", "terrazzo"].includes(kind)) {
-      for (let i2 = 0; i2 < 1800; i2++) {
-        const value = Math.floor(185 + noise3(i2) * 60);
-        ctx.fillStyle = "rgba(" + value + "," + value + "," + value + "," + (kind === "paint" ? 0.22 : 0.48) + ")";
-        const size = kind === "terrazzo" ? 2 + noise3(i2 + 9) * 5 : kind === "plaster" ? 1 + noise3(i2 + 9) * 2 : 1;
-        ctx.fillRect(noise3(i2 + 1) * 256, noise3(i2 + 2) * 256, size, size);
-      }
-    }
-    if (kind === "terrazzo") for (let i2 = 0; i2 < 260; i2++) {
-      ctx.fillStyle = ["#c3b3a2", "#bcc5bc", "#d4bdb3", "#ddd4c2"][i2 % 4];
-      ctx.fillRect(noise3(i2 + 5) * 256, noise3(i2 + 6) * 256, 2 + noise3(i2 + 7) * 4, 2 + noise3(i2 + 8) * 3);
-    }
-    if (kind === "slate") for (let i2 = 0; i2 < 35; i2++) {
-      ctx.strokeStyle = i2 % 2 ? "#dedfda" : "#eceee9";
-      ctx.lineWidth = 0.5;
-      ctx.beginPath();
-      ctx.moveTo(0, i2 * 7.4);
-      ctx.lineTo(256, i2 * 7.4 + noise3(i2) * 4);
-      ctx.stroke();
-    }
-    ctx.strokeStyle = "#d9d9d2";
-    ctx.lineWidth = 1;
-    if (["ceramic", "terracotta", "slate", "limestone"].includes(kind)) {
-      ctx.strokeStyle = kind === "terracotta" ? "#9c8774" : "#9eaaa5";
-      ctx.lineWidth = kind === "terracotta" ? 6 : 5;
-      ctx.strokeRect(0, 0, 256, 256);
-    }
-    if (["subway", "brick"].includes(kind)) for (let row = 0; row < 4; row++) {
-      const y = row * 64;
-      ctx.fillStyle = row % 2 ? "#eeeee8" : "#f8f8f4";
-      ctx.fillRect(0, y, 256, 64);
-      ctx.strokeStyle = kind === "brick" ? "#a99b86" : "#99ada3";
-      ctx.lineWidth = kind === "brick" ? 5 : 4;
-      for (let x2 = row % 2 ? -128 : 0; x2 < 256; x2 += 128) ctx.strokeRect(x2, y, 128, 64);
-    }
-    if (kind === "wainscot") {
-      ctx.fillStyle = "#bda88a";
-      ctx.fillRect(0, 154, 256, 102);
-      ctx.strokeStyle = "#897455";
-      ctx.lineWidth = 3;
-      for (let x2 = 0; x2 < 256; x2 += 32) {
-        ctx.beginPath();
-        ctx.moveTo(x2, 154);
-        ctx.lineTo(x2, 256);
-        ctx.stroke();
-      }
-      ctx.fillStyle = "#d0bc9c";
-      ctx.fillRect(0, 151, 256, 6);
-    }
-    if (kind === "fluted") for (let x2 = 0; x2 < 256; x2 += 16) {
-      ctx.fillStyle = "#babbb5";
-      ctx.fillRect(x2, 0, 3, 256);
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(x2 + 3, 0, 2, 256);
-    }
-    const map = new CanvasTexture(canvas);
-    map.wrapS = map.wrapT = RepeatWrapping;
-    map.colorSpace = SRGBColorSpace;
-    map.anisotropy = 4;
-    maps3.set(kind, map);
-    return map;
-  }
-  function applyBuildingSurface(mesh, name, role = "floor", units = 1) {
-    const style = buildingSurfaceStyles[name];
-    if (!style || !mesh.isMesh) return mesh;
-    const kind = role === "wood" ? "wood" : role === "wall" ? style.wall : style.floor;
-    const material3 = mesh.material.clone();
-    material3.color.set(role === "wood" ? 16773081 : role === "wall" ? style.wallTint : style.tint);
-    material3.roughness = role === "wood" ? 0.7 : role === "wall" ? kind === "subway" ? 0.4 : 0.87 : style.roughness;
-    material3.metalness = 0;
-    material3.map = kind === "wood" ? texture(kind, "Color") : surfaceTexture(kind);
-    if (kind !== "wood") {
-      const key2 = kind + "-height";
-      if (!maps3.has(key2)) {
-        const height = material3.map.clone();
-        height.colorSpace = NoColorSpace;
-        height.needsUpdate = true;
-        maps3.set(key2, height);
-      }
-      material3.bumpMap = maps3.get(key2);
-      material3.bumpScale = ["ceramic", "terracotta", "subway", "brick", "slate", "limestone", "fluted", "wainscot"].includes(kind) ? 8e-3 : 3e-3;
-    }
-    if (kind === "wood") {
-      material3.normalMap = texture(kind, "NormalGL");
-      material3.normalScale = new Vector2(kind === "wood" ? 0.18 : 0.1, kind === "wood" ? 0.18 : 0.1);
-      material3.roughnessMap = texture(kind, "Roughness");
-    }
-    material3.envMapIntensity = kind === "wood" ? 0.25 : 0.65;
-    material3.userData.townSurface = kind;
-    material3.userData.townSurfaceRole = role;
-    mesh.material = material3;
-    const p = mesh.geometry.attributes.position, n = mesh.geometry.attributes.normal, uv = new Float32Array(p.count * 2), span = kind === "wood" ? 1.8 : kind === "ceramic" ? 0.55 : kind === "terracotta" ? 0.3 : role === "wall" ? 1.6 : 1.2;
-    for (let i2 = 0; i2 < p.count; i2++) {
-      const x2 = (p.getX(i2) * mesh.scale.x + mesh.position.x) * units, y = (p.getY(i2) * mesh.scale.y + mesh.position.y) * units, z = (p.getZ(i2) * mesh.scale.z + mesh.position.z) * units;
-      const nx = Math.abs(n.getX(i2)), ny = Math.abs(n.getY(i2)), nz = Math.abs(n.getZ(i2));
-      uv[i2 * 2] = (ny >= nx && ny >= nz ? x2 : nx >= nz ? z : x2) / span;
-      uv[i2 * 2 + 1] = (ny >= nx && ny >= nz ? z : y) / span;
-    }
-    mesh.geometry.setAttribute("uv", new BufferAttribute(uv, 2));
-    return mesh;
-  }
-  var woodColors = /* @__PURE__ */ new Set([9789499, 9992532, 8547409, 8939590, 9991247, 11898210, 9728078, 10051642, 6833454, 8409394, 13210963, 10324079, 10188881, 12095576, 10779465, 6641478, 7299404, 9139029, 11967351, 10517845, 12885096, 8410680, 12429704, 14137464]);
-  function finishBuildingSurfaces(group, name, units = 1) {
-    if (buildingSurfaceStyles[name]) group.traverse((mesh) => {
-      if (!mesh.isMesh || Array.isArray(mesh.material) || mesh.material.map || mesh.material.transparent || mesh.material.metalness > 0.1) return;
-      if (mesh.userData.buildingWall) applyBuildingSurface(mesh, name, "wall", units);
-      else if (woodColors.has(mesh.material.color.getHex())) applyWorldSurface(mesh, "wood", units);
-      else if ([10794938, 12304321, 12828345].includes(mesh.material.color.getHex())) applyWorldSurface(mesh, "metal", units);
-      else if ([15261392, 15324341, 15657177, 8828613, 11060131, 11059872, 15791602].includes(mesh.material.color.getHex())) applyWorldSurface(mesh, "enamel", units);
-      else if ([13350815, 13015927].includes(mesh.material.color.getHex())) applyWorldSurface(mesh, "fabric", units);
-      else if (mesh.geometry.type === "BoxGeometry") {
-        const { width, height, depth } = mesh.geometry.parameters;
-        if (width * units > 2 && depth * units > 1 && height * units < 0.5 && mesh.position.y * units < 0.4) applyBuildingSurface(mesh, name, "floor", units);
-      }
-    });
-    finishWorldSurfaces(group, units);
-  }
-
-  // src/town-speech.js
-  function createSpeechDirector() {
-    const states = /* @__PURE__ */ new Map();
-    let gaze = null, gazeSince = 0;
-    const hash3 = (id) => [...id].reduce((n, c) => n * 31 + c.charCodeAt(0) >>> 0, 0);
-    const overlaps = (a, b) => a.left < b.right + 8 && a.right > b.left - 8 && a.top < b.bottom + 8 && a.bottom > b.top - 8;
-    return { update(candidates, { now, firstPerson = false, limit = firstPerson ? 3 : 4, gazeId = null } = {}) {
-      if (gazeId !== gaze) {
-        gaze = gazeId;
-        gazeSince = now;
-      }
-      const ids = new Set(candidates.map((c) => c.id));
-      for (const id of states.keys()) if (!ids.has(id)) states.delete(id);
-      for (const c of candidates) {
-        let s = states.get(c.id);
-        if (!s) {
-          s = { text: c.text, until: 0, ready: now + hash3(c.id) % 1500 / 1e3, last: -Infinity };
-          states.set(c.id, s);
-        }
-        if (s.text !== c.text) {
-          s.text = c.text;
-          s.until = 0;
-          s.ready = now + hash3(c.id) % 700 / 1e3;
-        }
-      }
-      const looking = gaze && now - gazeSince >= 0.45 ? gaze : null, rank = (c) => c.urgent ? 3 : c.id === looking ? 2 : states.get(c.id).until > now ? 1 : 0;
-      const ordered = [...candidates].sort((a, b) => rank(b) - rank(a) || states.get(a.id).last - states.get(b.id).last || a.distance - b.distance || hash3(a.id) - hash3(b.id));
-      const full = /* @__PURE__ */ new Set(), occupied = [], texts = /* @__PURE__ */ new Set();
-      for (const c of ordered) {
-        const s = states.get(c.id), priority = c.urgent || c.id === looking;
-        if (full.size >= limit || !c.rect || c.rect.top < 8 || c.rect.bottom > c.viewHeight - 8 || c.rect.left < 8 || c.rect.right > c.viewWidth - 8) continue;
-        if (!priority && (now < s.ready && s.until <= now || firstPerson && c.distance > 5 || texts.has(c.text))) continue;
-        if (occupied.some((r) => overlaps(c.rect, r))) continue;
-        full.add(c.id);
-        occupied.push(c.rect);
-        texts.add(c.text);
-        if (s.until <= now) {
-          s.until = now + 3.6;
-          s.ready = s.until + 6 + hash3(c.id) % 3e3 / 1e3;
-          s.last = now;
-        }
-      }
-      return candidates.map((c) => ({ id: c.id, mode: full.has(c.id) ? "full" : "hint", text: full.has(c.id) ? c.text : "\xB7\xB7\xB7" }));
-    } };
-  }
-
-  // src/town-restaurant-layout.js
-  var restaurantTables = [[0.35, -1], [2.35, -1], [0.35, 1], [2.35, 1]];
-  var restaurantSeats = restaurantTables.flatMap(([x2, z]) => [-0.6, 0.6].map((dz) => ({ x: x2, z: z + dz, heading: dz < 0 ? 0 : Math.PI })));
-  var restaurantQueuePoint = (index) => ({ x: -1.8, z: 1.65 - index * 0.45 });
-
-  // src/town-restaurant-register.js
-  function createRestaurantRegister(room) {
-    const register = new Group();
-    register.position.set(-3.35, 0.92, 1.35);
-    register.rotation.y = Math.PI / 2;
-    room.add(register);
-    const mint = worldMaterial("enamel", 11131077), cream = worldMaterial("enamel", 16050632), dark = new MeshStandardMaterial({ color: 5530460, roughness: 0.8 });
-    function box3(w, h, d, x2, y, z, material3 = mint, parent = register) {
-      const mesh = new Mesh(new BoxGeometry(w, h, d), material3);
-      mesh.position.set(x2, y, z);
-      mesh.castShadow = true;
-      parent.add(mesh);
-      return mesh;
-    }
-    box3(0.52, 0.17, 0.48, 0, 0.085, 0);
-    const body = box3(0.5, 0.25, 0.32, 0, 0.26, -0.075);
-    body.rotation.x = -0.18;
-    box3(0.55, 0.04, 0.51, 0, 0.025, 0, dark);
-    const drawer = box3(0.43, 0.09, 0.09, 0, 0.085, 0.255, cream);
-    box3(0.12, 0.015, 0.015, 0, 0.08, 0.305, dark, register);
-    box3(0.22, 0.13, 0.035, -0.105, 0.29, 0.105, dark);
-    const canvas = document.createElement("canvas");
-    canvas.width = 256;
-    canvas.height = 128;
-    const ctx = canvas.getContext("2d"), texture3 = new CanvasTexture(canvas);
-    texture3.colorSpace = SRGBColorSpace;
-    const screen = box3(0.18, 0.09, 6e-3, -0.105, 0.29, 0.128, new MeshBasicMaterial({ map: texture3 }));
-    function screenAmount(amount) {
-      ctx.fillStyle = "#d7ebbc";
-      ctx.fillRect(0, 0, 256, 128);
-      ctx.fillStyle = "#375347";
-      ctx.font = "bold 70px monospace";
-      ctx.textAlign = "center";
-      ctx.fillText(String(amount), 128, 88);
-      texture3.needsUpdate = true;
-    }
-    screenAmount(0);
-    box3(0.14, 0.07, 0.035, 0.145, 0.29, 0.12, cream);
-    const slot = box3(0.1, 0.013, 8e-3, 0.145, 0.29, 0.142, dark);
-    const top = box3(0.25, 0.035, 0.14, 0, 0.41, -0.085, cream);
-    box3(0.15, 0.13, 0.08, 0, 0.45, -0.085, cream);
-    box3(0.14, 6e-3, 0.16, 0, 0.52, -0.025, cream);
-    for (let row = 0; row < 4; row++) for (let col = 0; col < 4; col++) box3(0.045, 0.015, 0.044, -0.025 + col * 0.058, 0.195, 0.09 + row * 0.052, col === 3 ? cream : mint);
-    const halo = new Mesh(new TorusGeometry(0.085, 9e-3, 6, 24), new MeshBasicMaterial({ color: 16766838, transparent: true, opacity: 0, depthWrite: false }));
-    halo.position.set(0.145, 0.29, 0.152);
-    register.add(halo);
-    const star = new Shape();
-    for (let i2 = 0; i2 < 10; i2++) {
-      const a = i2 * Math.PI / 5, r = i2 % 2 ? 0.012 : 0.028;
-      const x2 = Math.sin(a) * r, y = Math.cos(a) * r;
-      if (!i2) star.moveTo(x2, y);
-      else star.lineTo(x2, y);
-    }
-    star.closePath();
-    const effects = [];
-    let audio;
-    function ding() {
-      try {
-        audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-        audio.resume();
-        for (const [frequency, offset] of [[1320, 0], [1760, 0.065]]) {
-          const oscillator = audio.createOscillator(), gain = audio.createGain(), time = audio.currentTime + offset;
-          oscillator.frequency.value = frequency;
-          gain.gain.setValueAtTime(0.06, time);
-          gain.gain.exponentialRampToValueAtTime(1e-3, time + 0.3);
-          oscillator.connect(gain);
-          gain.connect(audio.destination);
-          oscillator.start(time);
-          oscillator.stop(time + 0.31);
-        }
-      } catch {
-      }
-    }
-    function pay(point2, amount) {
-      const group = new Group();
-      room.add(group);
-      const seed = new Mesh(new SphereGeometry(0.045, 8, 6), new MeshStandardMaterial({ color: 13872485, roughness: 0.6 }));
-      seed.scale.set(0.55, 1.5, 0.55);
-      group.add(seed);
-      const start = new Vector3(point2.x, 0.6, point2.z), end = room.worldToLocal(slot.getWorldPosition(new Vector3()));
-      const c = document.createElement("canvas"), map = new CanvasTexture(c);
-      window.TownI18n.canvas(map, (draw) => {
-        c.width = 256;
-        c.height = 128;
-        const g = c.getContext("2d");
-        g.font = "bold 40px Microsoft YaHei";
-        g.fillStyle = "#ffdb76";
-        g.strokeStyle = "#705335";
-        g.lineWidth = 3;
-        g.textAlign = "center";
-        g.strokeText(window.TownI18n.t("+" + amount + "\u74DC\u5B50"), 128, 70, 240);
-        draw(g, "+" + amount + "\u74DC\u5B50", 128, 70, 240);
-      });
-      map.colorSpace = SRGBColorSpace;
-      const text = new Sprite(new SpriteMaterial({ map, transparent: true, depthTest: true }));
-      text.visible = false;
-      group.add(text);
-      const dots = [];
-      for (let i2 = 0; i2 < 10; i2++) {
-        const dot = i2 % 3 === 0 ? new Mesh(new ShapeGeometry(star), new MeshBasicMaterial({ color: 16766053, transparent: true })) : new Mesh(new SphereGeometry(0.018, 6, 4), new MeshBasicMaterial({ color: 16771236, transparent: true }));
-        if (i2 % 3 === 1) dot.scale.set(0.5, 1.6, 0.5);
-        dot.visible = false;
-        group.add(dot);
-        dots.push(dot);
-      }
-      effects.push({ group, seed, start, end, text, dots, amount, t: 0, rung: false });
-    }
-    function tick(dt) {
-      for (let i2 = effects.length - 1; i2 >= 0; i2--) {
-        const e = effects[i2];
-        e.t += dt;
-        const f = Math.min(1, e.t / 0.65);
-        e.seed.position.lerpVectors(e.start, e.end, f);
-        e.seed.position.y += Math.sin(f * Math.PI) * 0.6;
-        e.seed.rotation.set(e.t * 13, e.t * 17, e.t * 9);
-        if (e.t >= 0.65) {
-          e.seed.visible = false;
-          if (!e.rung) {
-            e.rung = true;
-            screenAmount(e.amount);
-            ding();
-          }
-          const age = e.t - 0.65;
-          e.text.visible = true;
-          e.text.position.copy(e.end).add(new Vector3(0, 0.4 + age * 0.16, 0));
-          const pop = 1 + Math.sin(Math.min(1, age / 0.4) * Math.PI) * 0.18;
-          e.text.scale.set(0.8 * pop, 0.4 * pop, 1);
-          e.text.material.opacity = Math.min(1, (1.7 - age) * 2);
-          halo.material.opacity = Math.max(0, 1 - age * 2);
-          halo.scale.setScalar(1 + age * 0.5);
-          screen.scale.setScalar(1 + Math.sin(Math.min(age / 0.25, 1) * Math.PI) * 0.08);
-          drawer.position.z = 0.255 + Math.sin(Math.min(age / 0.6, 1) * Math.PI) * 0.09;
-          e.dots.forEach((dot, j) => {
-            dot.visible = true;
-            const a = j * Math.PI * 2 / e.dots.length;
-            dot.position.copy(e.end).add(new Vector3(Math.cos(a) * age * 0.22, 0.15 + Math.sin(a) * age * 0.18, Math.sin(a) * age * 0.22));
-            dot.rotation.y = age * 5;
-            dot.material.opacity = Math.max(0, 1 - age);
-          });
-        }
-        if (e.t > 2.4) {
-          room.remove(e.group);
-          e.group.traverse((o) => {
-            o.geometry?.dispose();
-            if (o.material) {
-              o.material.map?.dispose();
-              o.material.dispose();
-            }
-          });
-          effects.splice(i2, 1);
-          halo.material.opacity = 0;
-          drawer.position.z = 0.255;
-          screen.scale.setScalar(1);
-        }
-      }
-    }
-    return { pay, tick, inspect: () => ({ effects: effects.length, mint: mint.color.getHexString(), drawer: drawer.position.z }) };
-  }
-
-  // src/town-fur.js
-  var palettes = { silver: [13488341, 16776695], pudding: [13738062, 16775913], "three-line": [4277581, 14868953], violet: [7828878, 15526384] };
-  var texture2;
-  var textureReady;
-  function hamsterFurReady() {
-    furMaterial();
-    return textureReady;
-  }
-  var materials2 = /* @__PURE__ */ new Map();
-  function furMaterial(coat = "three-line", age = 0) {
-    if (!Object.hasOwn(palettes, coat)) coat = "three-line";
-    const loss = Math.round(Math.max(0, Math.min(1, (age - 1.5) / 1.5)) * 20) / 20, key2 = coat + ":" + loss;
-    if (materials2.has(key2)) return materials2.get(key2);
-    if (!texture2) {
-      textureReady = new Promise((resolve, reject) => {
-        texture2 = new TextureLoader().load("../assets/models/booth-hamster/restored/Assets/Ham/Texture/Ham.png", resolve, void 0, reject);
-      });
-      textureReady.catch(() => {
-      });
-      texture2.colorSpace = SRGBColorSpace;
-    }
-    const [dark, light] = palettes[coat], material3 = new MeshStandardMaterial({ map: texture2, roughness: 0.94 });
-    material3.userData.hamsterFur = true;
-    if (coat === "three-line") material3.color.setHex(10198424);
-    if (coat === "three-line" && !loss) {
-      materials2.set(key2, material3);
-      return material3;
-    }
-    if (coat !== "three-line") material3.onBeforeCompile = (shader) => {
-      shader.uniforms.coatDark = { value: new Color(dark) };
-      shader.uniforms.coatLight = { value: new Color(light) };
-      shader.fragmentShader = "uniform vec3 coatDark;\nuniform vec3 coatLight;\n" + shader.fragmentShader;
-      shader.fragmentShader = shader.fragmentShader.replace("#include <map_fragment>", ShaderChunk.map_fragment.replace("diffuseColor *= sampledDiffuseColor;", `
-      // Keep the texture's pink skin and dark facial details; recolor only neutral fur.
-      float furLight=dot(sampledDiffuseColor.rgb,vec3(0.2126,0.7152,0.0722));
-      float skin=smoothstep(0.015,0.055,sampledDiffuseColor.r-sampledDiffuseColor.g);
-      float furMask=(1.0-skin)*smoothstep(0.015,0.055,furLight);
-      vec3 coat=mix(coatDark,coatLight,clamp(furLight/0.78,0.0,1.0));
-      sampledDiffuseColor.rgb=mix(sampledDiffuseColor.rgb,coat,furMask);
-      diffuseColor *= sampledDiffuseColor;
-    `));
-    };
-    if (loss) {
-      const recolor = material3.onBeforeCompile;
-      material3.onBeforeCompile = (shader) => {
-        recolor(shader);
-        shader.vertexShader = "varying vec3 furSurface;\n" + shader.vertexShader;
-        shader.vertexShader = shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nfurSurface=normalize(position+vec3(0.0001));");
-        shader.fragmentShader = "varying vec3 furSurface;\n" + shader.fragmentShader;
-        shader.fragmentShader = shader.fragmentShader.replace("#include <color_fragment>", `#include <color_fragment>
-      float sparse=sin(furSurface.x*17.0)*sin(furSurface.y*13.0)+0.25*sin(furSurface.z*19.0+furSurface.y*11.0);
-      float furPatch=smoothstep(1.1-${loss.toFixed(2)}*1.25,1.3-${loss.toFixed(2)}*.7,sparse);
-      float neutral=1.0-smoothstep(.015,.055,texture2D(map,vMapUv).r-texture2D(map,vMapUv).g);
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.48,.32,.28),furPatch*neutral*${(loss * 0.24).toFixed(3)});
-    `);
-      };
-    }
-    material3.customProgramCacheKey = () => "hamster-coat-v2-" + key2;
-    materials2.set(key2, material3);
-    return material3;
-  }
-  function setHamsterCoat(rig, coat = "three-line", age = 0) {
-    if (!Object.hasOwn(palettes, coat)) coat = "three-line";
-    const ageStep = Math.round(Math.max(0, Math.min(1, (age - 1.5) / 1.5)) * 20);
-    if (rig.userData.coat === coat && rig.userData.furStep === ageStep) return;
-    rig.userData.furStep = ageStep;
-    rig.userData.furAge = age;
-    rig.userData.coat = coat;
-    const material3 = furMaterial(coat, age);
-    rig.traverse((child) => {
-      if (child.isMesh) {
-        const replace = (m) => m?.userData.hamsterFur ? material3 : m;
-        child.material = Array.isArray(child.material) ? child.material.map(replace) : replace(child.material);
-      }
-    });
-  }
-
   // node_modules/.pnpm/three@0.185.1/node_modules/three/examples/jsm/utils/SkeletonUtils.js
   function clone(source) {
     const sourceLookup = /* @__PURE__ */ new Map();
@@ -39879,6 +39386,562 @@ void main() {
     });
   }
 
+  // src/town-mint-residents.js
+  var asset;
+  var trialIds = /* @__PURE__ */ new Set();
+  function selectMintResidents(npcs = [], mainId) {
+    trialIds = new Set(npcs.filter((n) => n.id && n.id !== mainId && n.alive !== false && n.coat === "pudding").map((n) => n.id).sort().slice(0, 2));
+  }
+  function applyMintResident(rig, resident) {
+    const enabled = !rig.userData.mainPet && trialIds.has(resident?.id);
+    rig.userData.mintRequested = enabled;
+    const trial = rig.userData.mintTrial;
+    if (trial) {
+      trial.model.visible = enabled;
+      trial.original.visible = !enabled;
+      rig.userData.model = enabled ? trial.model : trial.original;
+      rig.userData.modelBase = rig.userData.model.rotation.clone();
+      return;
+    }
+    if (!enabled || rig.userData.mintLoading || rig.userData.mintError) return;
+    rig.userData.mintLoading = true;
+    asset ??= new GLTFLoader().loadAsync("../assets/models/mint-hamster/hamster-rigged.glb");
+    Promise.all([asset, rig.userData.ready]).then(([gltf]) => {
+      if (rig.userData.forestDisposed || !rig.userData.mintRequested) return;
+      const model = clone(gltf.scene), original = rig.userData.model;
+      model.traverse((o) => {
+        if (o.isMesh) {
+          o.material = Array.isArray(o.material) ? o.material.map((m) => m.clone()) : o.material.clone();
+          o.castShadow = true;
+          o.receiveShadow = true;
+        }
+      });
+      const box3 = new Box3().setFromObject(model), size = box3.getSize(new Vector3()), center = box3.getCenter(new Vector3()), scale = 0.62 / Math.max(size.x, size.y, size.z);
+      model.scale.setScalar(scale);
+      model.position.set(-center.x * scale, -box3.min.y * scale, -center.z * scale);
+      rig.add(model);
+      original.visible = false;
+      rig.userData.model = model;
+      rig.userData.modelBase = model.rotation.clone();
+      const mixer = new AnimationMixer(model);
+      rig.userData.mintTrial = { model, original, mixer, actions: Object.fromEntries(gltf.animations.map((clip) => [clip.name, mixer.clipAction(clip)])), current: null, lastTime: null };
+    }).catch((error2) => {
+      rig.userData.mintError = String(error2);
+      console.warn("Mint trial model unavailable; keeping original hamster.", error2);
+    }).finally(() => {
+      rig.userData.mintLoading = false;
+    });
+  }
+  function animateMintResident(rig, time, actor = {}) {
+    const trial = rig.userData.mintTrial;
+    if (!trial || !rig.userData.mintRequested) return;
+    const sleeping = actor.phase === "activity" && actor.action === "\u7761\u89C9";
+    const seated = actor.seated || actor.plazaSeat !== void 0 || actor.schoolSeat !== void 0 || actor.clinicSeat || actor.memorialSeat;
+    const name = sleeping ? "Sleep" : actor.moving || actor.action === "\u8DD1\u8F6E" ? "Walk" : seated || actor.action === "\u4F11\u606F" ? "Sit" : ["talking", "celebrating"].includes(actor.phase) ? "Wave" : "Idle";
+    if (trial.current !== name) {
+      const next = trial.actions[name];
+      next.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).fadeIn(0.18).play();
+      if (trial.current) trial.actions[trial.current].fadeOut(0.18);
+      trial.current = name;
+    }
+    trial.mixer.update(trial.lastTime === null ? 0 : Math.max(0, Math.min(0.1, time - trial.lastTime)));
+    trial.lastTime = time;
+    trial.model.rotation.set(0, 0, 0);
+  }
+
+  // src/town-trees.js
+  function createBoundaryTrees() {
+    const group = new Group();
+    group.name = "\u5916\u56F4\u6811\u6728";
+    const count = 34, trunks = new InstancedMesh(new CylinderGeometry(0.065, 0.11, 0.65, 9), worldMaterial("bark", 8414285), count);
+    const branches = new InstancedMesh(new CylinderGeometry(0.016, 0.035, 1, 7), trunks.material, count * 3);
+    const crowns = new InstancedMesh(new SphereGeometry(1, 9, 7), worldMaterial("foliage", 8100704), count * 7);
+    const leaves = new InstancedMesh(new SphereGeometry(1, 5, 3), worldMaterial("foliage", 9414508), count * 42);
+    const dummy = new Object3D(), up = new Vector3(0, 1, 0), color = new Color();
+    const put = (batch, index, x2, y, z, sx, sy, sz, yaw = 0) => {
+      dummy.position.set(x2, y, z);
+      dummy.rotation.set(0, yaw, 0);
+      dummy.scale.set(sx, sy, sz);
+      dummy.updateMatrix();
+      batch.setMatrixAt(index, dummy.matrix);
+    };
+    for (let i2 = 0; i2 < count; i2++) {
+      const angle = i2 / count * Math.PI * 2, x2 = Math.cos(angle) * 17.1, z = Math.sin(angle) * 17.1, height = 0.94 + i2 % 5 * 0.035;
+      put(trunks, i2, x2, 0.325 * height, z, 1, height, 1);
+      for (let j = 0; j < 3; j++) {
+        const a = angle + j * Math.PI * 2 / 3, start = new Vector3(x2, 0.4 * height, z), end = new Vector3(x2 + Math.cos(a) * 0.2, 0.8 * height, z + Math.sin(a) * 0.2), direction = end.clone().sub(start);
+        dummy.position.copy(start).lerp(end, 0.5);
+        dummy.quaternion.setFromUnitVectors(up, direction.clone().normalize());
+        dummy.scale.set(1, direction.length(), 1);
+        dummy.updateMatrix();
+        branches.setMatrixAt(i2 * 3 + j, dummy.matrix);
+      }
+      for (let j = 0; j < 7; j++) {
+        const a = j * 2.4 + angle, r = j === 6 ? 0 : 0.2, y = j === 6 ? 1.02 : 0.78 + j % 2 * 0.13;
+        put(crowns, i2 * 7 + j, x2 + Math.cos(a) * r, y * height, z + Math.sin(a) * r, 0.21, 0.23 * height, 0.2, a);
+        crowns.setColorAt(i2 * 7 + j, color.setHSL(0.25 + i2 % 3 * 0.012, 0.23, 0.68 + j % 3 * 0.04));
+      }
+      for (let j = 0; j < 42; j++) {
+        const cluster = j % 7, a = cluster * 2.4 + angle, r = cluster === 6 ? 0 : 0.2, cy = cluster === 6 ? 1.02 : 0.78 + cluster % 2 * 0.13;
+        const phi = j * 2.39996, theta = (Math.floor(j / 7) + 0.5) * Math.PI / 6, normal = new Vector3(Math.sin(theta) * Math.cos(phi), Math.cos(theta), Math.sin(theta) * Math.sin(phi));
+        dummy.position.set(x2 + Math.cos(a) * r + normal.x * 0.21, (cy + normal.y * 0.23) * height, z + Math.sin(a) * r + normal.z * 0.2);
+        dummy.quaternion.setFromUnitVectors(up, normal);
+        dummy.scale.set(0.08, 0.014, 0.042);
+        dummy.updateMatrix();
+        leaves.setMatrixAt(i2 * 42 + j, dummy.matrix);
+        leaves.setColorAt(i2 * 42 + j, color.setHSL(0.23 + j % 3 * 0.015, 0.28, 0.65 + j % 4 * 0.04));
+      }
+    }
+    for (const mesh of [trunks, branches, crowns, leaves]) {
+      mesh.receiveShadow = true;
+      mesh.castShadow = mesh !== leaves;
+      mesh.computeBoundingSphere();
+      group.add(mesh);
+    }
+    group.userData.treeCount = count;
+    return group;
+  }
+
+  // src/town-surfaces.js
+  var maps3 = /* @__PURE__ */ new Map();
+  var loader = new TextureLoader();
+  function texture(kind, channel) {
+    const key2 = kind + "-" + channel;
+    if (maps3.has(key2)) return maps3.get(key2);
+    const map = loader.load("../assets/town-materials/" + key2 + ".jpg");
+    map.wrapS = map.wrapT = RepeatWrapping;
+    map.anisotropy = 4;
+    if (channel === "Color") map.colorSpace = SRGBColorSpace;
+    maps3.set(key2, map);
+    return map;
+  }
+  var buildingSurfaceStyles = {
+    "\u9F20\u9F20\u5C0F\u5C4B": { floor: "wood", tint: 16772559, roughness: 0.68, wall: "plaster", wallTint: 15916996 },
+    "\u9F20\u9F20\u5B66\u6821": { floor: "linoleum", tint: 13359558, roughness: 0.8, wall: "wainscot", wallTint: 16774364 },
+    "\u5BA0\u7269\u4E4B\u5BB6": { floor: "terrazzo", tint: 16773341, roughness: 0.65, wall: "paint", wallTint: 15980989 },
+    "\u96F6\u98DF\u94FA": { floor: "ceramic", tint: 16777215, roughness: 0.28, wall: "subway", wallTint: 14282211 },
+    "\u9F20\u9F20\u996D\u9986": { floor: "terracotta", tint: 15250323, roughness: 0.82, wall: "brick", wallTint: 15852233 },
+    "Mariah Carey\u540D\u4EBA\u5802": { floor: "ceramic", tint: 16777215, roughness: 0.22, wall: "fluted", wallTint: 16184561 },
+    "\u8BCA\u6240": { floor: "ceramic", tint: 15923447, roughness: 0.32, wall: "subway", wallTint: 14938606 },
+    "\u7EAA\u5FF5\u9986": { floor: "limestone", tint: 14931901, roughness: 0.8, wall: "plaster", wallTint: 15787471 },
+    "\u6BA1\u4EEA\u9986": { floor: "slate", tint: 11647416, roughness: 0.85, wall: "paint", wallTint: 15067621 }
+  };
+  function surfaceTexture(kind) {
+    if (maps3.has(kind)) return maps3.get(kind);
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 256;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = kind === "wainscot" ? "#eee4d4" : "#f6f5f1";
+    ctx.fillRect(0, 0, 256, 256);
+    const noise3 = (i2) => {
+      const n = Math.sin(i2 * 127.1 + 31.7) * 43758.5453;
+      return n - Math.floor(n);
+    };
+    if (["plaster", "paint", "linoleum", "limestone", "slate", "terrazzo"].includes(kind)) {
+      for (let i2 = 0; i2 < 1800; i2++) {
+        const value = Math.floor(185 + noise3(i2) * 60);
+        ctx.fillStyle = "rgba(" + value + "," + value + "," + value + "," + (kind === "paint" ? 0.22 : 0.48) + ")";
+        const size = kind === "terrazzo" ? 2 + noise3(i2 + 9) * 5 : kind === "plaster" ? 1 + noise3(i2 + 9) * 2 : 1;
+        ctx.fillRect(noise3(i2 + 1) * 256, noise3(i2 + 2) * 256, size, size);
+      }
+    }
+    if (kind === "terrazzo") for (let i2 = 0; i2 < 260; i2++) {
+      ctx.fillStyle = ["#c3b3a2", "#bcc5bc", "#d4bdb3", "#ddd4c2"][i2 % 4];
+      ctx.fillRect(noise3(i2 + 5) * 256, noise3(i2 + 6) * 256, 2 + noise3(i2 + 7) * 4, 2 + noise3(i2 + 8) * 3);
+    }
+    if (kind === "slate") for (let i2 = 0; i2 < 35; i2++) {
+      ctx.strokeStyle = i2 % 2 ? "#dedfda" : "#eceee9";
+      ctx.lineWidth = 0.5;
+      ctx.beginPath();
+      ctx.moveTo(0, i2 * 7.4);
+      ctx.lineTo(256, i2 * 7.4 + noise3(i2) * 4);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = "#d9d9d2";
+    ctx.lineWidth = 1;
+    if (["ceramic", "terracotta", "slate", "limestone"].includes(kind)) {
+      ctx.strokeStyle = kind === "terracotta" ? "#9c8774" : "#9eaaa5";
+      ctx.lineWidth = kind === "terracotta" ? 6 : 5;
+      ctx.strokeRect(0, 0, 256, 256);
+    }
+    if (["subway", "brick"].includes(kind)) for (let row = 0; row < 4; row++) {
+      const y = row * 64;
+      ctx.fillStyle = row % 2 ? "#eeeee8" : "#f8f8f4";
+      ctx.fillRect(0, y, 256, 64);
+      ctx.strokeStyle = kind === "brick" ? "#a99b86" : "#99ada3";
+      ctx.lineWidth = kind === "brick" ? 5 : 4;
+      for (let x2 = row % 2 ? -128 : 0; x2 < 256; x2 += 128) ctx.strokeRect(x2, y, 128, 64);
+    }
+    if (kind === "wainscot") {
+      ctx.fillStyle = "#bda88a";
+      ctx.fillRect(0, 154, 256, 102);
+      ctx.strokeStyle = "#897455";
+      ctx.lineWidth = 3;
+      for (let x2 = 0; x2 < 256; x2 += 32) {
+        ctx.beginPath();
+        ctx.moveTo(x2, 154);
+        ctx.lineTo(x2, 256);
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#d0bc9c";
+      ctx.fillRect(0, 151, 256, 6);
+    }
+    if (kind === "fluted") for (let x2 = 0; x2 < 256; x2 += 16) {
+      ctx.fillStyle = "#babbb5";
+      ctx.fillRect(x2, 0, 3, 256);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(x2 + 3, 0, 2, 256);
+    }
+    const map = new CanvasTexture(canvas);
+    map.wrapS = map.wrapT = RepeatWrapping;
+    map.colorSpace = SRGBColorSpace;
+    map.anisotropy = 4;
+    maps3.set(kind, map);
+    return map;
+  }
+  function applyBuildingSurface(mesh, name, role = "floor", units = 1) {
+    const style = buildingSurfaceStyles[name];
+    if (!style || !mesh.isMesh) return mesh;
+    const kind = role === "wood" ? "wood" : role === "wall" ? style.wall : style.floor;
+    const material3 = mesh.material.clone();
+    material3.color.set(role === "wood" ? 16773081 : role === "wall" ? style.wallTint : style.tint);
+    material3.roughness = role === "wood" ? 0.7 : role === "wall" ? kind === "subway" ? 0.4 : 0.87 : style.roughness;
+    material3.metalness = 0;
+    material3.map = kind === "wood" ? texture(kind, "Color") : surfaceTexture(kind);
+    if (kind !== "wood") {
+      const key2 = kind + "-height";
+      if (!maps3.has(key2)) {
+        const height = material3.map.clone();
+        height.colorSpace = NoColorSpace;
+        height.needsUpdate = true;
+        maps3.set(key2, height);
+      }
+      material3.bumpMap = maps3.get(key2);
+      material3.bumpScale = ["ceramic", "terracotta", "subway", "brick", "slate", "limestone", "fluted", "wainscot"].includes(kind) ? 8e-3 : 3e-3;
+    }
+    if (kind === "wood") {
+      material3.normalMap = texture(kind, "NormalGL");
+      material3.normalScale = new Vector2(kind === "wood" ? 0.18 : 0.1, kind === "wood" ? 0.18 : 0.1);
+      material3.roughnessMap = texture(kind, "Roughness");
+    }
+    material3.envMapIntensity = kind === "wood" ? 0.25 : 0.65;
+    material3.userData.townSurface = kind;
+    material3.userData.townSurfaceRole = role;
+    mesh.material = material3;
+    const p = mesh.geometry.attributes.position, n = mesh.geometry.attributes.normal, uv = new Float32Array(p.count * 2), span = kind === "wood" ? 1.8 : kind === "ceramic" ? 0.55 : kind === "terracotta" ? 0.3 : role === "wall" ? 1.6 : 1.2;
+    for (let i2 = 0; i2 < p.count; i2++) {
+      const x2 = (p.getX(i2) * mesh.scale.x + mesh.position.x) * units, y = (p.getY(i2) * mesh.scale.y + mesh.position.y) * units, z = (p.getZ(i2) * mesh.scale.z + mesh.position.z) * units;
+      const nx = Math.abs(n.getX(i2)), ny = Math.abs(n.getY(i2)), nz = Math.abs(n.getZ(i2));
+      uv[i2 * 2] = (ny >= nx && ny >= nz ? x2 : nx >= nz ? z : x2) / span;
+      uv[i2 * 2 + 1] = (ny >= nx && ny >= nz ? z : y) / span;
+    }
+    mesh.geometry.setAttribute("uv", new BufferAttribute(uv, 2));
+    return mesh;
+  }
+  var woodColors = /* @__PURE__ */ new Set([9789499, 9992532, 8547409, 8939590, 9991247, 11898210, 9728078, 10051642, 6833454, 8409394, 13210963, 10324079, 10188881, 12095576, 10779465, 6641478, 7299404, 9139029, 11967351, 10517845, 12885096, 8410680, 12429704, 14137464]);
+  function finishBuildingSurfaces(group, name, units = 1) {
+    if (buildingSurfaceStyles[name]) group.traverse((mesh) => {
+      if (!mesh.isMesh || Array.isArray(mesh.material) || mesh.material.map || mesh.material.transparent || mesh.material.metalness > 0.1) return;
+      if (mesh.userData.buildingWall) applyBuildingSurface(mesh, name, "wall", units);
+      else if (woodColors.has(mesh.material.color.getHex())) applyWorldSurface(mesh, "wood", units);
+      else if ([10794938, 12304321, 12828345].includes(mesh.material.color.getHex())) applyWorldSurface(mesh, "metal", units);
+      else if ([15261392, 15324341, 15657177, 8828613, 11060131, 11059872, 15791602].includes(mesh.material.color.getHex())) applyWorldSurface(mesh, "enamel", units);
+      else if ([13350815, 13015927].includes(mesh.material.color.getHex())) applyWorldSurface(mesh, "fabric", units);
+      else if (mesh.geometry.type === "BoxGeometry") {
+        const { width, height, depth } = mesh.geometry.parameters;
+        if (width * units > 2 && depth * units > 1 && height * units < 0.5 && mesh.position.y * units < 0.4) applyBuildingSurface(mesh, name, "floor", units);
+      }
+    });
+    finishWorldSurfaces(group, units);
+  }
+
+  // src/town-speech.js
+  function createSpeechDirector() {
+    const states = /* @__PURE__ */ new Map();
+    let gaze = null, gazeSince = 0;
+    const hash3 = (id) => [...id].reduce((n, c) => n * 31 + c.charCodeAt(0) >>> 0, 0);
+    const overlaps = (a, b) => a.left < b.right + 8 && a.right > b.left - 8 && a.top < b.bottom + 8 && a.bottom > b.top - 8;
+    return { update(candidates, { now, firstPerson = false, limit = firstPerson ? 3 : 4, gazeId = null } = {}) {
+      if (gazeId !== gaze) {
+        gaze = gazeId;
+        gazeSince = now;
+      }
+      const ids = new Set(candidates.map((c) => c.id));
+      for (const id of states.keys()) if (!ids.has(id)) states.delete(id);
+      for (const c of candidates) {
+        let s = states.get(c.id);
+        if (!s) {
+          s = { text: c.text, until: 0, ready: now + hash3(c.id) % 1500 / 1e3, last: -Infinity };
+          states.set(c.id, s);
+        }
+        if (s.text !== c.text) {
+          s.text = c.text;
+          s.until = 0;
+          s.ready = now + hash3(c.id) % 700 / 1e3;
+        }
+      }
+      const looking = gaze && now - gazeSince >= 0.45 ? gaze : null, rank = (c) => c.urgent ? 3 : c.id === looking ? 2 : states.get(c.id).until > now ? 1 : 0;
+      const ordered = [...candidates].sort((a, b) => rank(b) - rank(a) || states.get(a.id).last - states.get(b.id).last || a.distance - b.distance || hash3(a.id) - hash3(b.id));
+      const full = /* @__PURE__ */ new Set(), occupied = [], texts = /* @__PURE__ */ new Set();
+      for (const c of ordered) {
+        const s = states.get(c.id), priority = c.urgent || c.id === looking;
+        if (full.size >= limit || !c.rect || c.rect.top < 8 || c.rect.bottom > c.viewHeight - 8 || c.rect.left < 8 || c.rect.right > c.viewWidth - 8) continue;
+        if (!priority && (now < s.ready && s.until <= now || firstPerson && c.distance > 5 || texts.has(c.text))) continue;
+        if (occupied.some((r) => overlaps(c.rect, r))) continue;
+        full.add(c.id);
+        occupied.push(c.rect);
+        texts.add(c.text);
+        if (s.until <= now) {
+          s.until = now + 3.6;
+          s.ready = s.until + 6 + hash3(c.id) % 3e3 / 1e3;
+          s.last = now;
+        }
+      }
+      return candidates.map((c) => ({ id: c.id, mode: full.has(c.id) ? "full" : "hint", text: full.has(c.id) ? c.text : "\xB7\xB7\xB7" }));
+    } };
+  }
+
+  // src/town-restaurant-layout.js
+  var restaurantTables = [[0.35, -1], [2.35, -1], [0.35, 1], [2.35, 1]];
+  var restaurantSeats = restaurantTables.flatMap(([x2, z]) => [-0.6, 0.6].map((dz) => ({ x: x2, z: z + dz, heading: dz < 0 ? 0 : Math.PI })));
+  var restaurantQueuePoint = (index) => ({ x: -1.8, z: 1.65 - index * 0.45 });
+
+  // src/town-restaurant-register.js
+  function createRestaurantRegister(room) {
+    const register = new Group();
+    register.position.set(-3.35, 0.92, 1.35);
+    register.rotation.y = Math.PI / 2;
+    room.add(register);
+    const mint = worldMaterial("enamel", 11131077), cream = worldMaterial("enamel", 16050632), dark = new MeshStandardMaterial({ color: 5530460, roughness: 0.8 });
+    function box3(w, h, d, x2, y, z, material3 = mint, parent = register) {
+      const mesh = new Mesh(new BoxGeometry(w, h, d), material3);
+      mesh.position.set(x2, y, z);
+      mesh.castShadow = true;
+      parent.add(mesh);
+      return mesh;
+    }
+    box3(0.52, 0.17, 0.48, 0, 0.085, 0);
+    const body = box3(0.5, 0.25, 0.32, 0, 0.26, -0.075);
+    body.rotation.x = -0.18;
+    box3(0.55, 0.04, 0.51, 0, 0.025, 0, dark);
+    const drawer = box3(0.43, 0.09, 0.09, 0, 0.085, 0.255, cream);
+    box3(0.12, 0.015, 0.015, 0, 0.08, 0.305, dark, register);
+    box3(0.22, 0.13, 0.035, -0.105, 0.29, 0.105, dark);
+    const canvas = document.createElement("canvas");
+    canvas.width = 256;
+    canvas.height = 128;
+    const ctx = canvas.getContext("2d"), texture3 = new CanvasTexture(canvas);
+    texture3.colorSpace = SRGBColorSpace;
+    const screen = box3(0.18, 0.09, 6e-3, -0.105, 0.29, 0.128, new MeshBasicMaterial({ map: texture3 }));
+    function screenAmount(amount) {
+      ctx.fillStyle = "#d7ebbc";
+      ctx.fillRect(0, 0, 256, 128);
+      ctx.fillStyle = "#375347";
+      ctx.font = "bold 70px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(String(amount), 128, 88);
+      texture3.needsUpdate = true;
+    }
+    screenAmount(0);
+    box3(0.14, 0.07, 0.035, 0.145, 0.29, 0.12, cream);
+    const slot = box3(0.1, 0.013, 8e-3, 0.145, 0.29, 0.142, dark);
+    const top = box3(0.25, 0.035, 0.14, 0, 0.41, -0.085, cream);
+    box3(0.15, 0.13, 0.08, 0, 0.45, -0.085, cream);
+    box3(0.14, 6e-3, 0.16, 0, 0.52, -0.025, cream);
+    for (let row = 0; row < 4; row++) for (let col = 0; col < 4; col++) box3(0.045, 0.015, 0.044, -0.025 + col * 0.058, 0.195, 0.09 + row * 0.052, col === 3 ? cream : mint);
+    const halo = new Mesh(new TorusGeometry(0.085, 9e-3, 6, 24), new MeshBasicMaterial({ color: 16766838, transparent: true, opacity: 0, depthWrite: false }));
+    halo.position.set(0.145, 0.29, 0.152);
+    register.add(halo);
+    const star = new Shape();
+    for (let i2 = 0; i2 < 10; i2++) {
+      const a = i2 * Math.PI / 5, r = i2 % 2 ? 0.012 : 0.028;
+      const x2 = Math.sin(a) * r, y = Math.cos(a) * r;
+      if (!i2) star.moveTo(x2, y);
+      else star.lineTo(x2, y);
+    }
+    star.closePath();
+    const effects = [];
+    let audio;
+    function ding() {
+      try {
+        audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+        audio.resume();
+        for (const [frequency, offset] of [[1320, 0], [1760, 0.065]]) {
+          const oscillator = audio.createOscillator(), gain = audio.createGain(), time = audio.currentTime + offset;
+          oscillator.frequency.value = frequency;
+          gain.gain.setValueAtTime(0.06, time);
+          gain.gain.exponentialRampToValueAtTime(1e-3, time + 0.3);
+          oscillator.connect(gain);
+          gain.connect(audio.destination);
+          oscillator.start(time);
+          oscillator.stop(time + 0.31);
+        }
+      } catch {
+      }
+    }
+    function pay(point2, amount) {
+      const group = new Group();
+      room.add(group);
+      const seed = new Mesh(new SphereGeometry(0.045, 8, 6), new MeshStandardMaterial({ color: 13872485, roughness: 0.6 }));
+      seed.scale.set(0.55, 1.5, 0.55);
+      group.add(seed);
+      const start = new Vector3(point2.x, 0.6, point2.z), end = room.worldToLocal(slot.getWorldPosition(new Vector3()));
+      const c = document.createElement("canvas"), map = new CanvasTexture(c);
+      window.TownI18n.canvas(map, (draw) => {
+        c.width = 256;
+        c.height = 128;
+        const g = c.getContext("2d");
+        g.font = "bold 40px Microsoft YaHei";
+        g.fillStyle = "#ffdb76";
+        g.strokeStyle = "#705335";
+        g.lineWidth = 3;
+        g.textAlign = "center";
+        g.strokeText(window.TownI18n.t("+" + amount + "\u74DC\u5B50"), 128, 70, 240);
+        draw(g, "+" + amount + "\u74DC\u5B50", 128, 70, 240);
+      });
+      map.colorSpace = SRGBColorSpace;
+      const text = new Sprite(new SpriteMaterial({ map, transparent: true, depthTest: true }));
+      text.visible = false;
+      group.add(text);
+      const dots = [];
+      for (let i2 = 0; i2 < 10; i2++) {
+        const dot = i2 % 3 === 0 ? new Mesh(new ShapeGeometry(star), new MeshBasicMaterial({ color: 16766053, transparent: true })) : new Mesh(new SphereGeometry(0.018, 6, 4), new MeshBasicMaterial({ color: 16771236, transparent: true }));
+        if (i2 % 3 === 1) dot.scale.set(0.5, 1.6, 0.5);
+        dot.visible = false;
+        group.add(dot);
+        dots.push(dot);
+      }
+      effects.push({ group, seed, start, end, text, dots, amount, t: 0, rung: false });
+    }
+    function tick(dt) {
+      for (let i2 = effects.length - 1; i2 >= 0; i2--) {
+        const e = effects[i2];
+        e.t += dt;
+        const f = Math.min(1, e.t / 0.65);
+        e.seed.position.lerpVectors(e.start, e.end, f);
+        e.seed.position.y += Math.sin(f * Math.PI) * 0.6;
+        e.seed.rotation.set(e.t * 13, e.t * 17, e.t * 9);
+        if (e.t >= 0.65) {
+          e.seed.visible = false;
+          if (!e.rung) {
+            e.rung = true;
+            screenAmount(e.amount);
+            ding();
+          }
+          const age = e.t - 0.65;
+          e.text.visible = true;
+          e.text.position.copy(e.end).add(new Vector3(0, 0.4 + age * 0.16, 0));
+          const pop = 1 + Math.sin(Math.min(1, age / 0.4) * Math.PI) * 0.18;
+          e.text.scale.set(0.8 * pop, 0.4 * pop, 1);
+          e.text.material.opacity = Math.min(1, (1.7 - age) * 2);
+          halo.material.opacity = Math.max(0, 1 - age * 2);
+          halo.scale.setScalar(1 + age * 0.5);
+          screen.scale.setScalar(1 + Math.sin(Math.min(age / 0.25, 1) * Math.PI) * 0.08);
+          drawer.position.z = 0.255 + Math.sin(Math.min(age / 0.6, 1) * Math.PI) * 0.09;
+          e.dots.forEach((dot, j) => {
+            dot.visible = true;
+            const a = j * Math.PI * 2 / e.dots.length;
+            dot.position.copy(e.end).add(new Vector3(Math.cos(a) * age * 0.22, 0.15 + Math.sin(a) * age * 0.18, Math.sin(a) * age * 0.22));
+            dot.rotation.y = age * 5;
+            dot.material.opacity = Math.max(0, 1 - age);
+          });
+        }
+        if (e.t > 2.4) {
+          room.remove(e.group);
+          e.group.traverse((o) => {
+            o.geometry?.dispose();
+            if (o.material) {
+              o.material.map?.dispose();
+              o.material.dispose();
+            }
+          });
+          effects.splice(i2, 1);
+          halo.material.opacity = 0;
+          drawer.position.z = 0.255;
+          screen.scale.setScalar(1);
+        }
+      }
+    }
+    return { pay, tick, inspect: () => ({ effects: effects.length, mint: mint.color.getHexString(), drawer: drawer.position.z }) };
+  }
+
+  // src/town-fur.js
+  var palettes = { silver: [13488341, 16776695], pudding: [13738062, 16775913], "three-line": [4277581, 14868953], violet: [7828878, 15526384] };
+  var texture2;
+  var textureReady;
+  function hamsterFurReady() {
+    furMaterial();
+    return textureReady;
+  }
+  var materials2 = /* @__PURE__ */ new Map();
+  function furMaterial(coat = "three-line", age = 0) {
+    if (!Object.hasOwn(palettes, coat)) coat = "three-line";
+    const loss = Math.round(Math.max(0, Math.min(1, (age - 1.5) / 1.5)) * 20) / 20, key2 = coat + ":" + loss;
+    if (materials2.has(key2)) return materials2.get(key2);
+    if (!texture2) {
+      textureReady = new Promise((resolve, reject) => {
+        texture2 = new TextureLoader().load("../assets/models/booth-hamster/restored/Assets/Ham/Texture/Ham.png", resolve, void 0, reject);
+      });
+      textureReady.catch(() => {
+      });
+      texture2.colorSpace = SRGBColorSpace;
+    }
+    const [dark, light] = palettes[coat], material3 = new MeshStandardMaterial({ map: texture2, roughness: 0.94 });
+    material3.userData.hamsterFur = true;
+    if (coat === "three-line") material3.color.setHex(10198424);
+    if (coat === "three-line" && !loss) {
+      materials2.set(key2, material3);
+      return material3;
+    }
+    if (coat !== "three-line") material3.onBeforeCompile = (shader) => {
+      shader.uniforms.coatDark = { value: new Color(dark) };
+      shader.uniforms.coatLight = { value: new Color(light) };
+      shader.fragmentShader = "uniform vec3 coatDark;\nuniform vec3 coatLight;\n" + shader.fragmentShader;
+      shader.fragmentShader = shader.fragmentShader.replace("#include <map_fragment>", ShaderChunk.map_fragment.replace("diffuseColor *= sampledDiffuseColor;", `
+      // Keep the texture's pink skin and dark facial details; recolor only neutral fur.
+      float furLight=dot(sampledDiffuseColor.rgb,vec3(0.2126,0.7152,0.0722));
+      float skin=smoothstep(0.015,0.055,sampledDiffuseColor.r-sampledDiffuseColor.g);
+      float furMask=(1.0-skin)*smoothstep(0.015,0.055,furLight);
+      vec3 coat=mix(coatDark,coatLight,clamp(furLight/0.78,0.0,1.0));
+      sampledDiffuseColor.rgb=mix(sampledDiffuseColor.rgb,coat,furMask);
+      diffuseColor *= sampledDiffuseColor;
+    `));
+    };
+    if (loss) {
+      const recolor = material3.onBeforeCompile;
+      material3.onBeforeCompile = (shader) => {
+        recolor(shader);
+        shader.vertexShader = "varying vec3 furSurface;\n" + shader.vertexShader;
+        shader.vertexShader = shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nfurSurface=normalize(position+vec3(0.0001));");
+        shader.fragmentShader = "varying vec3 furSurface;\n" + shader.fragmentShader;
+        shader.fragmentShader = shader.fragmentShader.replace("#include <color_fragment>", `#include <color_fragment>
+      float sparse=sin(furSurface.x*17.0)*sin(furSurface.y*13.0)+0.25*sin(furSurface.z*19.0+furSurface.y*11.0);
+      float furPatch=smoothstep(1.1-${loss.toFixed(2)}*1.25,1.3-${loss.toFixed(2)}*.7,sparse);
+      float neutral=1.0-smoothstep(.015,.055,texture2D(map,vMapUv).r-texture2D(map,vMapUv).g);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.48,.32,.28),furPatch*neutral*${(loss * 0.24).toFixed(3)});
+    `);
+      };
+    }
+    material3.customProgramCacheKey = () => "hamster-coat-v2-" + key2;
+    materials2.set(key2, material3);
+    return material3;
+  }
+  function setHamsterCoat(rig, coat = "three-line", age = 0) {
+    if (!Object.hasOwn(palettes, coat)) coat = "three-line";
+    const ageStep = Math.round(Math.max(0, Math.min(1, (age - 1.5) / 1.5)) * 20);
+    if (rig.userData.coat === coat && rig.userData.furStep === ageStep) return;
+    rig.userData.furStep = ageStep;
+    rig.userData.furAge = age;
+    rig.userData.coat = coat;
+    const material3 = furMaterial(coat, age);
+    rig.traverse((child) => {
+      if (child.isMesh) {
+        const replace = (m) => m?.userData.hamsterFur ? material3 : m;
+        child.material = Array.isArray(child.material) ? child.material.map(replace) : replace(child.material);
+      }
+    });
+  }
+
   // src/town-pet-layout.js
   var cottagePetFurniture = { beds: [[0.25, -0.25], [1.25, -0.25]], grain: [1.3, -1.6, 0.22, 0.22], toy: [2.5, -0.65, 0.15, 0.2], bowls: [[0.7, 1.05], [1.15, 1.05]] };
   function freePetSlot(index, count) {
@@ -39951,7 +40014,7 @@ void main() {
     return group;
   }
   var assets = /* @__PURE__ */ new Map();
-  function asset(kind) {
+  function asset2(kind) {
     if (!assets.has(kind)) assets.set(kind, new GLTFLoader().loadAsync("../assets/models/cube-pets/animal-" + kind + ".glb"));
     return assets.get(kind);
   }
@@ -39960,7 +40023,7 @@ void main() {
     holder.name = "Cube pet " + kind;
     holder.userData.roomAction = "pet-home";
     holder.userData.petId = kind;
-    asset(kind).then((data) => {
+    asset2(kind).then((data) => {
       if (holder.userData.retired) return;
       const customMap = texture3 ? new TextureLoader().load(texture3) : null;
       if (customMap) {
@@ -46463,8 +46526,8 @@ void main() {
     setHamsterCoat(rig, coat);
     const eye = new MeshPhysicalMaterial({ color: 526086, roughness: 0.08, clearcoat: 1 });
     const whisker = new MeshStandardMaterial({ color: 14210252, transparent: true, opacity: 0.78, side: DoubleSide });
-    rig.userData.ready = hamsterAsset.then((asset2) => {
-      const model = clone(asset2), joints = [], bones = {};
+    rig.userData.ready = hamsterAsset.then((asset3) => {
+      const model = clone(asset3), joints = [], bones = {};
       model.traverse((child) => {
         if (child.isBone) {
           const name = child.name.startsWith("mixamorig") && !child.name.startsWith("mixamorig:") ? child.name.replace(/^mixamorig/, "mixamorig:") : child.name;
@@ -46560,10 +46623,12 @@ void main() {
   function init() {
     const forestModels = { create: hamster, appearance: (rig, n) => {
       setHamsterCoat(rig, n.coat, n.ageYears);
+      applyMintResident(rig, n);
       rig.scale.setScalar(window.TownSimulation.growthScale(n.ageYears ?? 0.7));
     }, animate: (rig, time, moving) => {
       const { x: x2, y, z } = rig.position, heading = rig.rotation.y;
       walk(rig, time, 0, x2, z, { moving, heading });
+      animateMintResident(rig, time, { moving });
       rig.position.y += y;
     } };
     const forestUI = installKnowledgeForest(forestModels);
@@ -47036,6 +47101,7 @@ void main() {
         lifeBubbles.set(actor.id, bubble);
       }
       bubble.classList.toggle("town-outing-speech", actor.id === "main" || actor.id === worldState.outing?.npcId);
+      animateMintResident(rig, t, actor);
     }
     const returnButton = document.createElement("button");
     returnButton.className = "town-room-return";
@@ -48857,6 +48923,7 @@ void main() {
     }
     draw();
     function applyWorld(next = {}) {
+      selectMintResidents(next.npcs, next.mainId);
       refreshRegionNames();
       const oldWeather = worldState.weather?.name, oldBoard = worldState.schoolBoard;
       worldState = next;
@@ -48903,6 +48970,7 @@ void main() {
       residents.forEach((resident, i2) => {
         const data = next.npcs?.[i2], inside = indoorNames.includes(activePlace);
         setHamsterCoat(resident.rig, data?.coat, data?.ageYears);
+        applyMintResident(resident.rig, data);
         resident.rig.visible = data?.alive !== false && (!inside || data?.place === activePlace);
         resident.tag.textContent = data ? `${data.name} ${data.sex === "male" ? "\u2642" : "\u2640"}` : roles[i2];
       });
@@ -49016,7 +49084,7 @@ void main() {
     }), petHome: { spawnEffects: roomCache.get("\u5BA0\u7269\u4E4B\u5BB6").userData.petHome.puffs.length, position: placeModels.get("\u5BA0\u7269\u4E4B\u5BB6").position.toArray(), animals: roomCache.get("\u5BA0\u7269\u4E4B\u5BB6").userData.petHome.animals.filter(Boolean).map((a) => ({ species: a.name, custom: !!a.userData.stockKey?.includes("texture"), loaded: !!a.userData.loaded, error: !!a.userData.loadError, animations: a.userData.animationNames || [] })) }, lookSensitivity, focusedExhibit, hallPosition: destinations.find((d) => d[0] === "Mariah Carey\u540D\u4EBA\u5802").slice(1, 3), hall: activePlace === "Mariah Carey\u540D\u4EBA\u5802" ? { albums: room.userData.albumCount, photos: room.userData.photoCount, standeeLoaded: !!room.userData.hallClickable.at(-1).material.userData.loaded, exhibitPoints: room.userData.hallClickable.map((o) => {
       const v = new Box3().setFromObject(o).getCenter(new Vector3()).project(camera), r = canvas.getBoundingClientRect();
       return { x: r.left + (v.x + 1) * r.width / 2, y: r.top + (1 - v.y) * r.height / 2 };
-    }), loaded: room.userData.hallExhibits.filter((o) => o.material.userData.loaded).length, fallback: room.userData.hallExhibits.filter((o) => o.material.userData.fallback).length } : null, life: life.inspect(), firstPerson, playerCamera: { yaw: playerYaw, pitch: playerPitch, jumpHeight, eyeHeight: camera.position.y }, seated: !!life.actors.get("main")?.seated, petY: pet.position.y, cemeteryView: activePlace === "\u5893\u5730", cemeteryMemorialNames: placeModels.get("\u5893\u5730").userData.memorialNames, memorialWall: { page: placeModels.get("\u5893\u5730").userData.wallPage, pages: placeModels.get("\u5893\u5730").userData.wallPages, names: placeModels.get("\u5893\u5730").userData.wallNames }, townRadius: 18, cottageModel: true, plazaArea: placeModels.get("\u4E2D\u5FC3\u5E7F\u573A").userData.footprint, gardenArea: placeModels.get("\u5C0F\u83DC\u56ED").userData.footprint, celebration: worldState.celebration || null, cakeVisible: placeModels.get("\u4E2D\u5FC3\u5E7F\u573A").userData.cake.visible, birthdayHats: [["main", pet], ...residents.map((n) => [n.lifeId, n.rig]), ...[...pups.values()].map((p) => [p.data.id, p.rig])].filter(([id, rig]) => rig.userData.birthdayHat?.visible).map(([id]) => id), pups: [...pups.values()].map((p) => ({ id: p.data.id, scale: p.rig.scale.x, visible: p.rig.visible, loaded: !!p.rig.userData.loaded })), activePlace, focusedResident, focusedPup, trackedSubject, interiorVisible: room.visible, petVisible: pet.visible, visibleResidentCount: residents.filter((n) => n.rig.visible).length, streetLampCount: lampBulbs.length, litStreetLampCount: lampBulbs.filter((item) => item.light.intensity > 0).length, lampPositions, furniture: roomLabels.map((x2) => x2.button.textContent), camera: { yaw, pitch, distance: distance3, target: target.toArray() }, npcCount: residents.filter((n) => n.rig.userData.loaded).length, petLoaded: !!pet.userData.loaded, jointCount: pet.userData.joints?.length || 0, gaitBoneCount: Object.keys(pet.userData.bones || {}).filter((name) => /Arm|Leg|Hand|Foot|Spine|Neck|Head/.test(name)).length, armTucked: pet.userData.armTucked, forepawSpan: pet.userData.forepawSpan, gaitSample: pet.userData.gaitSample, petHeight: new Box3().setFromObject(pet).getSize(new Vector3()).y, positions: residents.map((n) => n.rig.position.toArray()) }) };
+    }), loaded: room.userData.hallExhibits.filter((o) => o.material.userData.loaded).length, fallback: room.userData.hallExhibits.filter((o) => o.material.userData.fallback).length } : null, life: life.inspect(), firstPerson, playerCamera: { yaw: playerYaw, pitch: playerPitch, jumpHeight, eyeHeight: camera.position.y }, seated: !!life.actors.get("main")?.seated, petY: pet.position.y, cemeteryView: activePlace === "\u5893\u5730", cemeteryMemorialNames: placeModels.get("\u5893\u5730").userData.memorialNames, memorialWall: { page: placeModels.get("\u5893\u5730").userData.wallPage, pages: placeModels.get("\u5893\u5730").userData.wallPages, names: placeModels.get("\u5893\u5730").userData.wallNames }, townRadius: 18, cottageModel: true, plazaArea: placeModels.get("\u4E2D\u5FC3\u5E7F\u573A").userData.footprint, gardenArea: placeModels.get("\u5C0F\u83DC\u56ED").userData.footprint, celebration: worldState.celebration || null, cakeVisible: placeModels.get("\u4E2D\u5FC3\u5E7F\u573A").userData.cake.visible, birthdayHats: [["main", pet], ...residents.map((n) => [n.lifeId, n.rig]), ...[...pups.values()].map((p) => [p.data.id, p.rig])].filter(([id, rig]) => rig.userData.birthdayHat?.visible).map(([id]) => id), pups: [...pups.values()].map((p) => ({ id: p.data.id, scale: p.rig.scale.x, visible: p.rig.visible, loaded: !!p.rig.userData.loaded })), activePlace, focusedResident, focusedPup, trackedSubject, interiorVisible: room.visible, petVisible: pet.visible, visibleResidentCount: residents.filter((n) => n.rig.visible).length, streetLampCount: lampBulbs.length, litStreetLampCount: lampBulbs.filter((item) => item.light.intensity > 0).length, lampPositions, furniture: roomLabels.map((x2) => x2.button.textContent), camera: { yaw, pitch, distance: distance3, target: target.toArray() }, npcCount: residents.filter((n) => n.rig.userData.loaded).length, petLoaded: !!pet.userData.loaded, jointCount: pet.userData.joints?.length || 0, gaitBoneCount: Object.keys(pet.userData.bones || {}).filter((name) => /Arm|Leg|Hand|Foot|Spine|Neck|Head/.test(name)).length, armTucked: pet.userData.armTucked, forepawSpan: pet.userData.forepawSpan, gaitSample: pet.userData.gaitSample, petHeight: new Box3().setFromObject(pet).getSize(new Vector3()).y, modelTrials: residents.filter((n) => n.rig.userData.mintRequested).map((n) => ({ id: n.lifeId, loaded: !!n.rig.userData.mintTrial, clip: n.rig.userData.mintTrial?.current, error: n.rig.userData.mintError || null })), positions: residents.map((n) => n.rig.position.toArray()) }) };
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
