@@ -1,10 +1,14 @@
 """Bind the CC0 Mint hamster and export conservative, reusable GLB animation clips.
 Run from the project root. The original downloaded model is kept untouched.
 """
-import json, math, struct
+import json, math, struct, sys
 from pathlib import Path
 
-source = Path('assets/models/mint-hamster/hamster.glb')
+profile = sys.argv[1] if len(sys.argv) > 1 else 'mint'
+if profile not in ('mint', 'sketchfab'):
+    raise SystemExit('Expected mint or sketchfab')
+sketch = profile == 'sketchfab'
+source = Path('模型源文件/sketchfab-hamster/hamster-optimized.glb' if sketch else 'assets/models/mint-hamster/hamster.glb')
 data = source.read_bytes()
 json_size = struct.unpack_from('<I', data, 12)[0]
 g = json.loads(data[20:20 + json_size])
@@ -36,17 +40,24 @@ bones = [('Root', None, (0, -.86, 0)),
          ('LeftArm', 1, (.46, -.02, .20)), ('RightArm', 1, (-.46, -.02, .20)),
          ('LeftFoot', 0, (.35, -.80, .10)), ('RightFoot', 0, (-.35, -.80, .10)),
          ('Tail', 0, (0, -.68, -.40))]
+if sketch:
+    bones[2] = ('Head', 1, (0, .16, .08))
+    bones[3] = ('LeftArm', 1, (.30, .02, .20))
+    bones[4] = ('RightArm', 1, (-.30, .02, .20))
+    bones[5] = ('LeftFoot', 0, (.30, -.80, .08))
+    bones[6] = ('RightFoot', 0, (-.30, -.80, .08))
+bone_offset = len(g['nodes'])
 for i, (name, parent, pos) in enumerate(bones):
     origin = bones[parent][2] if parent is not None else (0, 0, 0)
     g['nodes'].append({'name': name, 'translation': [pos[k] - origin[k] for k in range(3)]})
     if parent is not None:
-        g['nodes'][parent + 1].setdefault('children', []).append(i + 1)
-g['scenes'][g.get('scene', 0)]['nodes'].append(1)
+        g['nodes'][parent + bone_offset].setdefault('children', []).append(i + bone_offset)
+g['scenes'][g.get('scene', 0)]['nodes'].append(bone_offset)
 matrices = []
 for _, _, (x, y, z) in bones:
     matrices.append([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -x, -y, -z, 1])
-g['skins'] = [{'name': 'MintHamsterRig', 'joints': list(range(1, len(bones) + 1)),
-               'skeleton': 1, 'inverseBindMatrices': accessor(matrices, 'MAT4')}]
+g['skins'] = [{'name': profile + 'HamsterRig', 'joints': list(range(bone_offset, len(bones) + bone_offset)),
+               'skeleton': bone_offset, 'inverseBindMatrices': accessor(matrices, 'MAT4')}]
 g['nodes'][0]['skin'] = 0
 p = g['meshes'][0]['primitives'][0]
 a = g['accessors'][p['attributes']['POSITION']]
@@ -82,7 +93,7 @@ def clip(name, seconds, tracks):
     animation = {'name': name, 'samplers': [], 'channels': []}
     for bone, path, fn in tracks:
         output = accessor([fn(t / seconds) for t in times], 'VEC4' if path == 'rotation' else 'VEC3')
-        animation['channels'].append({'sampler': len(animation['samplers']), 'target': {'node': bone + 1, 'path': path}})
+        animation['channels'].append({'sampler': len(animation['samplers']), 'target': {'node': bone + bone_offset, 'path': path}})
         animation['samplers'].append({'input': inp, 'output': output, 'interpolation': 'LINEAR'})
     g.setdefault('animations', []).append(animation)
 
@@ -90,15 +101,15 @@ wave = lambda t: math.sin(t * math.tau)
 clip('Idle', 3, [(1, 'rotation', lambda t: quat(x=.012*wave(t))), (2, 'rotation', lambda t: quat(y=.035*wave(t))), (3, 'rotation', lambda t: quat(z=.018*wave(t))), (4, 'rotation', lambda t: quat(z=-.018*wave(t)))])
 clip('Walk', .7, [(5, 'rotation', lambda t: quat(x=.42*wave(t))), (6, 'rotation', lambda t: quat(x=-.42*wave(t))), (3, 'rotation', lambda t: quat(x=-.12*wave(t))), (4, 'rotation', lambda t: quat(x=.12*wave(t))), (1, 'rotation', lambda t: quat(z=.025*wave(t))), (2, 'rotation', lambda t: quat(z=-.018*wave(t)))])
 clip('Sit', 2.8, [(1, 'rotation', lambda t: quat(x=-.06)), (5, 'rotation', lambda t: quat(x=-.24)), (6, 'rotation', lambda t: quat(x=-.24)), (2, 'rotation', lambda t: quat(x=.04+.01*wave(t)))])
-clip('Sleep', 3.5, [(0, 'rotation', lambda t: quat(z=math.pi/2)), (0, 'translation', lambda t: [.86, -.31, 0]), (1, 'rotation', lambda t: quat(x=.012*wave(t))), (2, 'rotation', lambda t: quat(x=.12))])
+clip('Sleep', 3.5, [(0, 'rotation', lambda t: quat(z=math.pi/2)), (0, 'translation', lambda t: [.86, -.44 if sketch else -.31, 0]), (1, 'rotation', lambda t: quat(x=.012*wave(t))), (2, 'rotation', lambda t: quat(x=.12))])
 clip('Wave', 1.6, [(3, 'rotation', lambda t: quat(x=-.18-.06*wave(t), z=.025)), (2, 'rotation', lambda t: quat(z=-.04))])
-g['asset']['extras'] = {'source': 'https://mint.gg/free-3d-models/pet-hamster', 'license': 'CC0-1.0', 'rig': 'Procedural prototype; inspect deformation before production use.'}
+g['asset'].setdefault('extras', {}).update({'source': 'https://sketchfab.com/3d-models/hamster-e9b90769611e41cdb28476d9f0284ff5' if sketch else 'https://mint.gg/free-3d-models/pet-hamster', 'license': 'CC-BY-4.0' if sketch else 'CC0-1.0', 'rig': 'Project-added eight-bone skin and five basic animation clips; no facial animation.'})
 g['buffers'][0]['byteLength'] = len(blob)
 encoded = json.dumps(g, separators=(',', ':')).encode()
 encoded += b' ' * ((-len(encoded)) % 4)
 blob.extend(b'\0' * ((-len(blob)) % 4))
 result = struct.pack('<III', 0x46546c67, 2, 28 + len(encoded) + len(blob)) + struct.pack('<II', len(encoded), 0x4e4f534a) + encoded + struct.pack('<II', len(blob), 0x004e4942) + blob
-out = source.with_name('hamster-rigged.glb')
+out = Path('assets/models/sketchfab-hamster/hamster-rigged.glb') if sketch else source.with_name('hamster-rigged.glb')
 out.write_bytes(result)
 print(f'{out}: {len(bones)} bones, {len(g["animations"])} animation clips, {len(weights)} weighted vertices')
 

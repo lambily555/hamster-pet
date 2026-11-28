@@ -1206,3 +1206,11 @@ NPC 新增银狐白、布丁黄白、三线灰黑和紫仓灰紫四种毛色。�
 - 补充验证：真实小镇页面中npc-2、npc-6成功加载新蒙皮模型并播放Sit，模型加载错误为空；公开树build/check及25组回归全部通过，移动端共享网页build/test通过。没有进行Windows安装实测、Android/iOS真机安装测试。
 
 - 发布审查：源码提交627d0053已推送。整棵远端树256个文件，无缺失或意外缓存/凭据；91处历史差异仅空白，不改动无关文件。Actions 46141639544：completed / success。README已说明许可、试用范围及限制。Windows现用便携目录已同步但未启动；GitHub下载仍为v1.6.5旧setup/portable及校验文件，未重建安装包。Android/iOS仅本地共享网页资源同步及测试通过，远端无移动端工程/APK/AAB/IPA，未做真机安装测试。Sketchfab仍待用户提供官方下载原文件。
+
+## 2026-11-29 — 第二款Sketchfab居民模型与双模型试用（待发布）
+
+- 用户提供hamster.zip，已保存到模型源文件/sketchfab-hamster，SHA256与D盘图片日常用原下载一致。作者Hariidesu，来源Sketchfab hamster e9b90769611e41cdb28476d9f0284ff5，CC BY 4.0；公开版保留署名、许可链接和修改说明。
+- 原模型没有骨架或动画。运行网格由403,963三角面减到39,999，保留UV与法线，新增8骨骼蒙皮及Idle/Walk/Sit/Sleep/Wave。不是完整面部/手指绑定，没有闭眼或嘴型。原始下载与中间网格不纳入公开运行包。
+- 替代11月28日两位居民都用Mint的行为：最多两位在世布丁色NPC按稳定ID排序，第一位Mint，第二位Sketchfab；主鼠不变。森林沿用同一外观，加载失败回退原模型；数量不足时只使用符合条件的居民。
+- 已完成两模型蒙皮/骨骼/动画数据验证、隐藏浏览器动作播放与有限边界验证、两款分配及主鼠保护和回退检查。公开build/check和25组回归通过；移动端共享网页build/test通过。发布及真实小镇最终加载审查继续进行中，尚未新建安装包。
+- 真实小镇隐藏页面验证通过：npc-2为mint、npc-6为sketchfab，两者loaded=true、播放Sit、error=null。未启动临时Electron桌面鼠。

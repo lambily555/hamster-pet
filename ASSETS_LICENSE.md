@@ -83,4 +83,10 @@ Forest terrain geometry and question text are original project content. Forest h
 - Author/provider: Mint; AI-generated static model. License: CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/ . The provider permits commercial use, modification and redistribution.
 - `assets/models/mint-hamster/hamster.glb` is the unmodified download. `hamster-rigged.glb` adds project-created skin weights, eight bones and five basic animation clips. `scripts/rig-mint-hamster.py` reproduces this derivative with Python 3; Python is not needed to run the app.
 - Mint's original asset contains no skeleton or animations. Added animations are a limited prototype, not supplied by Mint. No face, finger or eyelid rig is included.
-- The requested Sketchfab hamster by Hariidesu (https://sketchfab.com/3d-models/hamster-e9b90769611e41cdb28476d9f0284ff5) is NOT included. Its API lists CC BY 4.0 and zero animations, but the official source download requires authentication; rigging and redistribution remain pending receipt and inspection of the source file.
+- The requested Sketchfab source has now been supplied by the user and inspected; its derivative is included as described below.
+
+## Sketchfab hamster by Hariidesu (2026-11-29)
+
+Source: https://sketchfab.com/3d-models/hamster-e9b90769611e41cdb28476d9f0284ff5 . Creator: Hariidesu (https://sketchfab.com/Hariidesu). License: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/ .
+
+The source is described by its author as AI-generated with Meshy. The project reduced the mesh from 403,963 to 39,999 triangles and added an eight-bone skin plus five animation clips. The original contained no skeleton or animation. The derivative retains CC BY 4.0 attribution; no endorsement is implied. See assets/models/sketchfab-hamster/LICENSE.md for details and reproduction instructions. Only the runtime derivative and license notice are published; original archive and working files remain local.

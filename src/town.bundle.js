@@ -39386,29 +39386,41 @@ void main() {
     });
   }
 
-  // src/town-mint-residents.js
-  var asset;
-  var trialIds = /* @__PURE__ */ new Set();
-  function selectMintResidents(npcs = [], mainId) {
-    trialIds = new Set(npcs.filter((n) => n.id && n.id !== mainId && n.alive !== false && n.coat === "pudding").map((n) => n.id).sort().slice(0, 2));
+  // src/town-resident-models.js
+  var assets = /* @__PURE__ */ new Map();
+  var modelPaths = { mint: "../assets/models/mint-hamster/hamster-rigged.glb", sketchfab: "../assets/models/sketchfab-hamster/hamster-rigged.glb" };
+  var trialIds = /* @__PURE__ */ new Map();
+  function selectTrialResidents(npcs = [], mainId) {
+    const ids = npcs.filter((n) => n.id && n.id !== mainId && n.alive !== false && n.coat === "pudding").map((n) => n.id).sort().slice(0, 2);
+    trialIds = new Map(ids.map((id, i2) => [id, i2 === 0 ? "mint" : "sketchfab"]));
   }
-  function applyMintResident(rig, resident) {
-    const enabled = !rig.userData.mainPet && trialIds.has(resident?.id);
-    rig.userData.mintRequested = enabled;
-    const trial = rig.userData.mintTrial;
+  function disposeTrial(trial) {
+    trial.mixer.stopAllAction();
+    trial.mixer.uncacheRoot(trial.model);
+    trial.model.traverse((o) => {
+      o.skeleton?.dispose();
+      if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m.dispose());
+    });
+    trial.model.removeFromParent();
+  }
+  function applyTrialResident(rig, resident) {
+    const variant = rig.userData.mainPet ? null : trialIds.get(resident?.id) || null;
+    rig.userData.trialRequested = variant;
+    const trial = rig.userData.modelTrial;
     if (trial) {
+      const enabled = variant === trial.variant;
       trial.model.visible = enabled;
       trial.original.visible = !enabled;
       rig.userData.model = enabled ? trial.model : trial.original;
       rig.userData.modelBase = rig.userData.model.rotation.clone();
-      return;
+      if (enabled || !variant) return;
     }
-    if (!enabled || rig.userData.mintLoading || rig.userData.mintError) return;
-    rig.userData.mintLoading = true;
-    asset ??= new GLTFLoader().loadAsync("../assets/models/mint-hamster/hamster-rigged.glb");
-    Promise.all([asset, rig.userData.ready]).then(([gltf]) => {
-      if (rig.userData.forestDisposed || !rig.userData.mintRequested) return;
-      const model = clone(gltf.scene), original = rig.userData.model;
+    if (!variant || rig.userData.trialLoading || rig.userData.trialError?.variant === variant) return;
+    rig.userData.trialLoading = variant;
+    if (!assets.has(variant)) assets.set(variant, new GLTFLoader().loadAsync(modelPaths[variant]));
+    Promise.all([assets.get(variant), rig.userData.ready]).then(([gltf]) => {
+      if (rig.userData.forestDisposed || rig.userData.trialRequested !== variant) return;
+      const previous = rig.userData.modelTrial, model = clone(gltf.scene), original = previous?.original || rig.userData.model;
       model.traverse((o) => {
         if (o.isMesh) {
           o.material = Array.isArray(o.material) ? o.material.map((m) => m.clone()) : o.material.clone();
@@ -39419,22 +39431,24 @@ void main() {
       const box3 = new Box3().setFromObject(model), size = box3.getSize(new Vector3()), center = box3.getCenter(new Vector3()), scale = 0.62 / Math.max(size.x, size.y, size.z);
       model.scale.setScalar(scale);
       model.position.set(-center.x * scale, -box3.min.y * scale, -center.z * scale);
+      if (previous) disposeTrial(previous);
       rig.add(model);
       original.visible = false;
       rig.userData.model = model;
       rig.userData.modelBase = model.rotation.clone();
       const mixer = new AnimationMixer(model);
-      rig.userData.mintTrial = { model, original, mixer, actions: Object.fromEntries(gltf.animations.map((clip) => [clip.name, mixer.clipAction(clip)])), current: null, lastTime: null };
+      rig.userData.modelTrial = { variant, model, original, mixer, actions: Object.fromEntries(gltf.animations.map((clip) => [clip.name, mixer.clipAction(clip)])), current: null, lastTime: null };
+      delete rig.userData.trialError;
     }).catch((error2) => {
-      rig.userData.mintError = String(error2);
-      console.warn("Mint trial model unavailable; keeping original hamster.", error2);
+      rig.userData.trialError = { variant, message: String(error2) };
+      console.warn("Resident trial unavailable; keeping original hamster.", error2);
     }).finally(() => {
-      rig.userData.mintLoading = false;
+      rig.userData.trialLoading = null;
     });
   }
-  function animateMintResident(rig, time, actor = {}) {
-    const trial = rig.userData.mintTrial;
-    if (!trial || !rig.userData.mintRequested) return;
+  function animateTrialResident(rig, time, actor = {}) {
+    const trial = rig.userData.modelTrial;
+    if (!trial || rig.userData.trialRequested !== trial.variant) return;
     const sleeping = actor.phase === "activity" && actor.action === "\u7761\u89C9";
     const seated = actor.seated || actor.plazaSeat !== void 0 || actor.schoolSeat !== void 0 || actor.clinicSeat || actor.memorialSeat;
     const name = sleeping ? "Sleep" : actor.moving || actor.action === "\u8DD1\u8F6E" ? "Walk" : seated || actor.action === "\u4F11\u606F" ? "Sit" : ["talking", "celebrating"].includes(actor.phase) ? "Wave" : "Idle";
@@ -40013,17 +40027,17 @@ void main() {
     }
     return group;
   }
-  var assets = /* @__PURE__ */ new Map();
-  function asset2(kind) {
-    if (!assets.has(kind)) assets.set(kind, new GLTFLoader().loadAsync("../assets/models/cube-pets/animal-" + kind + ".glb"));
-    return assets.get(kind);
+  var assets2 = /* @__PURE__ */ new Map();
+  function asset(kind) {
+    if (!assets2.has(kind)) assets2.set(kind, new GLTFLoader().loadAsync("../assets/models/cube-pets/animal-" + kind + ".glb"));
+    return assets2.get(kind);
   }
   function createPetAnimal(kind, texture3) {
     const holder = new Group();
     holder.name = "Cube pet " + kind;
     holder.userData.roomAction = "pet-home";
     holder.userData.petId = kind;
-    asset2(kind).then((data) => {
+    asset(kind).then((data) => {
       if (holder.userData.retired) return;
       const customMap = texture3 ? new TextureLoader().load(texture3) : null;
       if (customMap) {
@@ -46526,8 +46540,8 @@ void main() {
     setHamsterCoat(rig, coat);
     const eye = new MeshPhysicalMaterial({ color: 526086, roughness: 0.08, clearcoat: 1 });
     const whisker = new MeshStandardMaterial({ color: 14210252, transparent: true, opacity: 0.78, side: DoubleSide });
-    rig.userData.ready = hamsterAsset.then((asset3) => {
-      const model = clone(asset3), joints = [], bones = {};
+    rig.userData.ready = hamsterAsset.then((asset2) => {
+      const model = clone(asset2), joints = [], bones = {};
       model.traverse((child) => {
         if (child.isBone) {
           const name = child.name.startsWith("mixamorig") && !child.name.startsWith("mixamorig:") ? child.name.replace(/^mixamorig/, "mixamorig:") : child.name;
@@ -46623,12 +46637,12 @@ void main() {
   function init() {
     const forestModels = { create: hamster, appearance: (rig, n) => {
       setHamsterCoat(rig, n.coat, n.ageYears);
-      applyMintResident(rig, n);
+      applyTrialResident(rig, n);
       rig.scale.setScalar(window.TownSimulation.growthScale(n.ageYears ?? 0.7));
     }, animate: (rig, time, moving) => {
       const { x: x2, y, z } = rig.position, heading = rig.rotation.y;
       walk(rig, time, 0, x2, z, { moving, heading });
-      animateMintResident(rig, time, { moving });
+      animateTrialResident(rig, time, { moving });
       rig.position.y += y;
     } };
     const forestUI = installKnowledgeForest(forestModels);
@@ -47101,7 +47115,7 @@ void main() {
         lifeBubbles.set(actor.id, bubble);
       }
       bubble.classList.toggle("town-outing-speech", actor.id === "main" || actor.id === worldState.outing?.npcId);
-      animateMintResident(rig, t, actor);
+      animateTrialResident(rig, t, actor);
     }
     const returnButton = document.createElement("button");
     returnButton.className = "town-room-return";
@@ -48923,7 +48937,7 @@ void main() {
     }
     draw();
     function applyWorld(next = {}) {
-      selectMintResidents(next.npcs, next.mainId);
+      selectTrialResidents(next.npcs, next.mainId);
       refreshRegionNames();
       const oldWeather = worldState.weather?.name, oldBoard = worldState.schoolBoard;
       worldState = next;
@@ -48970,7 +48984,7 @@ void main() {
       residents.forEach((resident, i2) => {
         const data = next.npcs?.[i2], inside = indoorNames.includes(activePlace);
         setHamsterCoat(resident.rig, data?.coat, data?.ageYears);
-        applyMintResident(resident.rig, data);
+        applyTrialResident(resident.rig, data);
         resident.rig.visible = data?.alive !== false && (!inside || data?.place === activePlace);
         resident.tag.textContent = data ? `${data.name} ${data.sex === "male" ? "\u2642" : "\u2640"}` : roles[i2];
       });
@@ -49084,7 +49098,7 @@ void main() {
     }), petHome: { spawnEffects: roomCache.get("\u5BA0\u7269\u4E4B\u5BB6").userData.petHome.puffs.length, position: placeModels.get("\u5BA0\u7269\u4E4B\u5BB6").position.toArray(), animals: roomCache.get("\u5BA0\u7269\u4E4B\u5BB6").userData.petHome.animals.filter(Boolean).map((a) => ({ species: a.name, custom: !!a.userData.stockKey?.includes("texture"), loaded: !!a.userData.loaded, error: !!a.userData.loadError, animations: a.userData.animationNames || [] })) }, lookSensitivity, focusedExhibit, hallPosition: destinations.find((d) => d[0] === "Mariah Carey\u540D\u4EBA\u5802").slice(1, 3), hall: activePlace === "Mariah Carey\u540D\u4EBA\u5802" ? { albums: room.userData.albumCount, photos: room.userData.photoCount, standeeLoaded: !!room.userData.hallClickable.at(-1).material.userData.loaded, exhibitPoints: room.userData.hallClickable.map((o) => {
       const v = new Box3().setFromObject(o).getCenter(new Vector3()).project(camera), r = canvas.getBoundingClientRect();
       return { x: r.left + (v.x + 1) * r.width / 2, y: r.top + (1 - v.y) * r.height / 2 };
-    }), loaded: room.userData.hallExhibits.filter((o) => o.material.userData.loaded).length, fallback: room.userData.hallExhibits.filter((o) => o.material.userData.fallback).length } : null, life: life.inspect(), firstPerson, playerCamera: { yaw: playerYaw, pitch: playerPitch, jumpHeight, eyeHeight: camera.position.y }, seated: !!life.actors.get("main")?.seated, petY: pet.position.y, cemeteryView: activePlace === "\u5893\u5730", cemeteryMemorialNames: placeModels.get("\u5893\u5730").userData.memorialNames, memorialWall: { page: placeModels.get("\u5893\u5730").userData.wallPage, pages: placeModels.get("\u5893\u5730").userData.wallPages, names: placeModels.get("\u5893\u5730").userData.wallNames }, townRadius: 18, cottageModel: true, plazaArea: placeModels.get("\u4E2D\u5FC3\u5E7F\u573A").userData.footprint, gardenArea: placeModels.get("\u5C0F\u83DC\u56ED").userData.footprint, celebration: worldState.celebration || null, cakeVisible: placeModels.get("\u4E2D\u5FC3\u5E7F\u573A").userData.cake.visible, birthdayHats: [["main", pet], ...residents.map((n) => [n.lifeId, n.rig]), ...[...pups.values()].map((p) => [p.data.id, p.rig])].filter(([id, rig]) => rig.userData.birthdayHat?.visible).map(([id]) => id), pups: [...pups.values()].map((p) => ({ id: p.data.id, scale: p.rig.scale.x, visible: p.rig.visible, loaded: !!p.rig.userData.loaded })), activePlace, focusedResident, focusedPup, trackedSubject, interiorVisible: room.visible, petVisible: pet.visible, visibleResidentCount: residents.filter((n) => n.rig.visible).length, streetLampCount: lampBulbs.length, litStreetLampCount: lampBulbs.filter((item) => item.light.intensity > 0).length, lampPositions, furniture: roomLabels.map((x2) => x2.button.textContent), camera: { yaw, pitch, distance: distance3, target: target.toArray() }, npcCount: residents.filter((n) => n.rig.userData.loaded).length, petLoaded: !!pet.userData.loaded, jointCount: pet.userData.joints?.length || 0, gaitBoneCount: Object.keys(pet.userData.bones || {}).filter((name) => /Arm|Leg|Hand|Foot|Spine|Neck|Head/.test(name)).length, armTucked: pet.userData.armTucked, forepawSpan: pet.userData.forepawSpan, gaitSample: pet.userData.gaitSample, petHeight: new Box3().setFromObject(pet).getSize(new Vector3()).y, modelTrials: residents.filter((n) => n.rig.userData.mintRequested).map((n) => ({ id: n.lifeId, loaded: !!n.rig.userData.mintTrial, clip: n.rig.userData.mintTrial?.current, error: n.rig.userData.mintError || null })), positions: residents.map((n) => n.rig.position.toArray()) }) };
+    }), loaded: room.userData.hallExhibits.filter((o) => o.material.userData.loaded).length, fallback: room.userData.hallExhibits.filter((o) => o.material.userData.fallback).length } : null, life: life.inspect(), firstPerson, playerCamera: { yaw: playerYaw, pitch: playerPitch, jumpHeight, eyeHeight: camera.position.y }, seated: !!life.actors.get("main")?.seated, petY: pet.position.y, cemeteryView: activePlace === "\u5893\u5730", cemeteryMemorialNames: placeModels.get("\u5893\u5730").userData.memorialNames, memorialWall: { page: placeModels.get("\u5893\u5730").userData.wallPage, pages: placeModels.get("\u5893\u5730").userData.wallPages, names: placeModels.get("\u5893\u5730").userData.wallNames }, townRadius: 18, cottageModel: true, plazaArea: placeModels.get("\u4E2D\u5FC3\u5E7F\u573A").userData.footprint, gardenArea: placeModels.get("\u5C0F\u83DC\u56ED").userData.footprint, celebration: worldState.celebration || null, cakeVisible: placeModels.get("\u4E2D\u5FC3\u5E7F\u573A").userData.cake.visible, birthdayHats: [["main", pet], ...residents.map((n) => [n.lifeId, n.rig]), ...[...pups.values()].map((p) => [p.data.id, p.rig])].filter(([id, rig]) => rig.userData.birthdayHat?.visible).map(([id]) => id), pups: [...pups.values()].map((p) => ({ id: p.data.id, scale: p.rig.scale.x, visible: p.rig.visible, loaded: !!p.rig.userData.loaded })), activePlace, focusedResident, focusedPup, trackedSubject, interiorVisible: room.visible, petVisible: pet.visible, visibleResidentCount: residents.filter((n) => n.rig.visible).length, streetLampCount: lampBulbs.length, litStreetLampCount: lampBulbs.filter((item) => item.light.intensity > 0).length, lampPositions, furniture: roomLabels.map((x2) => x2.button.textContent), camera: { yaw, pitch, distance: distance3, target: target.toArray() }, npcCount: residents.filter((n) => n.rig.userData.loaded).length, petLoaded: !!pet.userData.loaded, jointCount: pet.userData.joints?.length || 0, gaitBoneCount: Object.keys(pet.userData.bones || {}).filter((name) => /Arm|Leg|Hand|Foot|Spine|Neck|Head/.test(name)).length, armTucked: pet.userData.armTucked, forepawSpan: pet.userData.forepawSpan, gaitSample: pet.userData.gaitSample, petHeight: new Box3().setFromObject(pet).getSize(new Vector3()).y, modelTrials: residents.filter((n) => n.rig.userData.trialRequested).map((n) => ({ id: n.lifeId, variant: n.rig.userData.modelTrial?.variant, loaded: !!n.rig.userData.modelTrial, clip: n.rig.userData.modelTrial?.current, error: n.rig.userData.trialError || null })), positions: residents.map((n) => n.rig.position.toArray()) }) };
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
