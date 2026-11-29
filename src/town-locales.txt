@@ -1864,3 +1864,22 @@ guci这季的小包？我拿来装瓜子皮的，正好配我家垃圾桶。|Tha
 首次完美通关：获得|First perfect clear: earned|Primera victoria perfecta: recibes
 张体力卡！|energy cards!|¡tarjetas de energía!
 点击林地进入探索|Click the forest to explore|Pulsa el bosque para explorar
+
+巧波 · 巧克力白斑|Chocolate banded · Brown and white|Chocolate con banda blanca
+火波 · 橙红白斑|Fiery banded · Orange and white|Naranja rojizo con banda blanca
+锈色 · 红棕色|Rust · Reddish brown|Óxido · Marrón rojizo
+本色 · 金棕色|Golden · Golden brown|Dorado · Marrón dorado
+奶油色 · 米黄色|Cream · Pale yellow|Crema · Amarillo pálido
+黑熊 · 黑色|Black · Dark coat|Negro · Pelaje oscuro
+巧波|Chocolate banded|Chocolate con banda
+巧克力白斑|Brown and white|Marrón y blanco
+火波|Fiery banded|Naranja con banda
+橙红白斑|Orange and white|Naranja y blanco
+锈色|Rust|Óxido
+红棕色|Reddish brown|Marrón rojizo
+本色|Golden|Dorado
+金棕色|Golden brown|Marrón dorado
+奶油色|Cream|Crema
+米黄色|Pale yellow|Amarillo pálido
+黑熊|Black hamster|Hámster negro
+黑色|Black|Negro

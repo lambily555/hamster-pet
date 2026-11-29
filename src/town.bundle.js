@@ -39386,13 +39386,81 @@ void main() {
     });
   }
 
+  // src/town-resident-coats.js
+  var colors = {
+    silver: [13488341, 16776695],
+    pudding: [13738062, 16775913],
+    "three-line": [4277581, 14868953],
+    violet: [7828878, 15526384],
+    chocolate: [6636338, 16774886],
+    fire: [12672036, 16774886],
+    rust: [10046250, 16048062],
+    golden: [11367480, 16180671],
+    cream: [14336922, 16775401],
+    black: [2434347, 10789024]
+  };
+  function applyResidentCoat(model, coat = "pudding", variant) {
+    if (model.userData.residentCoat === coat) return;
+    model.userData.residentCoat = coat;
+    const palette = colors[coat] || colors.pudding;
+    model.traverse((mesh) => {
+      if (!mesh.isMesh) return;
+      mesh.geometry.computeBoundingBox();
+      const bounds = mesh.geometry.boundingBox;
+      for (const material3 of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+        if (!material3.map) continue;
+        if (!material3.userData.residentFur) {
+          const uniforms = { residentDark: { value: new Color() }, residentLight: { value: new Color() }, residentBand: { value: 0 }, residentY: { value: new Vector2(bounds.min.y, Math.max(1e-3, bounds.max.y - bounds.min.y)) } };
+          material3.userData.residentFur = uniforms;
+          material3.onBeforeCompile = (shader) => {
+            Object.assign(shader.uniforms, uniforms);
+            shader.vertexShader = "varying float residentHeight;\nuniform vec2 residentY;\n" + shader.vertexShader;
+            shader.vertexShader = shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nresidentHeight=(position.y-residentY.x)/residentY.y;");
+            shader.fragmentShader = "varying float residentHeight;\nuniform vec3 residentDark;\nuniform vec3 residentLight;\nuniform float residentBand;\n" + shader.fragmentShader;
+            shader.fragmentShader = shader.fragmentShader.replace("#include <map_fragment>", ShaderChunk.map_fragment.replace("diffuseColor *= sampledDiffuseColor;", `
+            vec3 source=sampledDiffuseColor.rgb;
+            float brightness=dot(source,vec3(.2126,.7152,.0722));
+            float pink=smoothstep(.02,.09,source.r-source.g)*(smoothstep(.75,1.05,source.b/max(source.g,.001)));
+            float fur=smoothstep(.015,.07,brightness)*(1.0-pink);
+            float pale=smoothstep(.64,.92,min(source.r,min(source.g,source.b))/max(.001,max(source.r,max(source.g,source.b))));
+            float band=residentBand*smoothstep(.28,.33,residentHeight)*(1.0-smoothstep(.51,.56,residentHeight));
+            vec3 tinted=mix(residentDark,residentLight,max(pale,band))*(.65+.5*sqrt(brightness));
+            sampledDiffuseColor.rgb=mix(source,tinted,fur);
+            diffuseColor *= sampledDiffuseColor;
+          `));
+          };
+          material3.customProgramCacheKey = () => "resident-fur-v1";
+          material3.needsUpdate = true;
+        }
+        const u = material3.userData.residentFur;
+        u.residentDark.value.setHex(palette[0]);
+        u.residentLight.value.setHex(palette[1]);
+        u.residentBand.value = variant === "sketchfab" && ["chocolate", "fire"].includes(coat) ? 1 : 0;
+      }
+    });
+  }
+
   // src/town-resident-models.js
   var assets = /* @__PURE__ */ new Map();
   var modelPaths = { mint: "../assets/models/mint-hamster/hamster-rigged.glb", sketchfab: "../assets/models/sketchfab-hamster/hamster-rigged.glb" };
   var trialIds = /* @__PURE__ */ new Map();
   function selectTrialResidents(npcs = [], mainId) {
-    const ids = npcs.filter((n) => n.id && n.id !== mainId && n.alive !== false && n.coat === "pudding").map((n) => n.id).sort().slice(0, 2);
-    trialIds = new Map(ids.map((id, i2) => [id, i2 === 0 ? "mint" : "sketchfab"]));
+    const living = npcs.filter((n) => n.id && n.id !== mainId && n.alive !== false && !n.transferredToMain);
+    const next = /* @__PURE__ */ new Map(), counts = { mint: 0, sketchfab: 0 };
+    for (const n of living) {
+      const v = n.modelVariant || trialIds.get(n.id);
+      if (!next.has(n.id) && Object.hasOwn(counts, v) && counts[v] < 10) {
+        next.set(n.id, v);
+        counts[v]++;
+      }
+    }
+    for (const n of living) {
+      if (next.has(n.id) || next.size >= 20) continue;
+      const v = counts.mint <= counts.sketchfab ? "mint" : "sketchfab";
+      next.set(n.id, v);
+      counts[v]++;
+    }
+    trialIds = next;
   }
   function disposeTrial(trial) {
     trial.mixer.stopAllAction();
@@ -39413,6 +39481,7 @@ void main() {
       trial.original.visible = !enabled;
       rig.userData.model = enabled ? trial.model : trial.original;
       rig.userData.modelBase = rig.userData.model.rotation.clone();
+      if (enabled) applyResidentCoat(trial.model, resident.coat, variant);
       if (enabled || !variant) return;
     }
     if (!variant || rig.userData.trialLoading || rig.userData.trialError?.variant === variant) return;
@@ -39428,6 +39497,7 @@ void main() {
           o.receiveShadow = true;
         }
       });
+      applyResidentCoat(model, resident.coat, variant);
       const box3 = new Box3().setFromObject(model), size = box3.getSize(new Vector3()), center = box3.getCenter(new Vector3()), scale = 0.62 / Math.max(size.x, size.y, size.z);
       model.scale.setScalar(scale);
       model.position.set(-center.x * scale, -box3.min.y * scale, -center.z * scale);
@@ -39880,7 +39950,7 @@ void main() {
   }
 
   // src/town-fur.js
-  var palettes = { silver: [13488341, 16776695], pudding: [13738062, 16775913], "three-line": [4277581, 14868953], violet: [7828878, 15526384] };
+  var palettes = { silver: [13488341, 16776695], pudding: [13738062, 16775913], "three-line": [4277581, 14868953], violet: [7828878, 15526384], chocolate: [6636338, 16774886], fire: [12672036, 16774886], rust: [10046250, 16048062], golden: [11367480, 16180671], cream: [14336922, 16775401], black: [2434347, 10789024] };
   var texture2;
   var textureReady;
   function hamsterFurReady() {
@@ -48794,6 +48864,7 @@ void main() {
         item.data = data;
         item.index = index;
         setHamsterCoat(item.rig, data.coat, data.ageYears);
+        applyTrialResident(item.rig, data);
         item.rig.scale.setScalar(window.TownSimulation.growthScale(data.ageYears));
         item.rig.visible = !indoorNames.includes(activePlace) || activePlace === "\u9F20\u9F20\u5C0F\u5C4B";
         item.tag.textContent = `${data.name} \xB7 ${data.stage}`;
@@ -48937,7 +49008,7 @@ void main() {
     }
     draw();
     function applyWorld(next = {}) {
-      selectTrialResidents(next.npcs, next.mainId);
+      selectTrialResidents([...next.npcs || [], ...next.offspring || []], next.mainId);
       refreshRegionNames();
       const oldWeather = worldState.weather?.name, oldBoard = worldState.schoolBoard;
       worldState = next;

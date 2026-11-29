@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-const palettes={silver:[0xcdd0d5,0xfffdf7],pudding:[0xd1a04e,0xfffae9],'three-line':[0x41454d,0xe2e1d9],violet:[0x77758e,0xece9f0]};
+const palettes={silver:[0xcdd0d5,0xfffdf7],pudding:[0xd1a04e,0xfffae9],'three-line':[0x41454d,0xe2e1d9],violet:[0x77758e,0xece9f0],chocolate:[0x654332,0xfff6e6],fire:[0xc15c24,0xfff6e6],rust:[0x994b2a,0xf4dfbe],golden:[0xad7438,0xf6e5bf],cream:[0xdac39a,0xfff8e9],black:[0x25252b,0xa4a0a0]};
 let texture,textureReady;
 export function hamsterFurReady(){furMaterial();return textureReady;}
 const materials=new Map();

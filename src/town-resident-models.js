@@ -1,13 +1,17 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
+import {applyResidentCoat} from './town-resident-coats.js';
 import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js';
 
 const assets=new Map();
 const modelPaths={mint:'../assets/models/mint-hamster/hamster-rigged.glb',sketchfab:'../assets/models/sketchfab-hamster/hamster-rigged.glb'};
 let trialIds=new Map();
 export function selectTrialResidents(npcs=[],mainId){
-  const ids=npcs.filter(n=>n.id&&n.id!==mainId&&n.alive!==false&&n.coat==='pudding').map(n=>n.id).sort().slice(0,2);
-  trialIds=new Map(ids.map((id,i)=>[id,i===0?'mint':'sketchfab']));
+  const living=npcs.filter(n=>n.id&&n.id!==mainId&&n.alive!==false&&!n.transferredToMain);
+  const next=new Map(),counts={mint:0,sketchfab:0};
+  for(const n of living){const v=n.modelVariant||trialIds.get(n.id);if(!next.has(n.id)&&Object.hasOwn(counts,v)&&counts[v]<10){next.set(n.id,v);counts[v]++}}
+  for(const n of living){if(next.has(n.id)||next.size>=20)continue;const v=counts.mint<=counts.sketchfab?'mint':'sketchfab';next.set(n.id,v);counts[v]++}
+  trialIds=next;
 }
 function disposeTrial(trial){
   trial.mixer.stopAllAction();trial.mixer.uncacheRoot(trial.model);
@@ -23,6 +27,7 @@ export function applyTrialResident(rig,resident){
     trial.model.visible=enabled;trial.original.visible=!enabled;
     rig.userData.model=enabled?trial.model:trial.original;
     rig.userData.modelBase=rig.userData.model.rotation.clone();
+    if(enabled)applyResidentCoat(trial.model,resident.coat,variant);
     if(enabled||!variant)return;
   }
   if(!variant||rig.userData.trialLoading||rig.userData.trialError?.variant===variant)return;
@@ -32,6 +37,7 @@ export function applyTrialResident(rig,resident){
     if(rig.userData.forestDisposed||rig.userData.trialRequested!==variant)return;
     const previous=rig.userData.modelTrial,model=clone(gltf.scene),original=previous?.original||rig.userData.model;
     model.traverse(o=>{if(o.isMesh){o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();o.castShadow=true;o.receiveShadow=true;}});
+    applyResidentCoat(model,resident.coat,variant);
     const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3()),scale=.62/Math.max(size.x,size.y,size.z);
     model.scale.setScalar(scale);model.position.set(-center.x*scale,-box.min.y*scale,-center.z*scale);
     if(previous)disposeTrial(previous);

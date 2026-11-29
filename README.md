@@ -133,10 +133,10 @@ Explore five woodland camps with 15 hamster-care questions, explanations, a save
 
 ## 居民模型试用 / Resident model trial
 
-源码现包含两款新模型：Mint Pet Hamster（CC0）及Hariidesu的Sketchfab hamster（CC BY 4.0）。最多两位在世布丁色NPC按稳定ID排序，第一位使用Mint，第二位使用Sketchfab；不足两位时只替换符合条件的居民。主鼠、其他居民及存档资料保持原样，森林中同一居民保持相同外观。加载失败保留原模型。
+源码现包含两款新模型：Mint Pet Hamster（CC0）及Hariidesu的Sketchfab hamster（CC BY 4.0）。每款最多分配给10位在世居民，居民不足20位时按现有人数均衡分配，不生成额外人口。模型与毛色写入居民资料，重载或排序不换模；主鼠不替换，森林中的同一居民保持一致。Mint款有银白、布丁、灰黑、灰紫毛色；金丝熊款有巧波（巧克力白斑）、火波（橙红白斑）、锈色、本色、奶油、黑色和银白。配色是游戏外观，不模拟真实品种遗传。加载失败保留原模型。
 
 两款均新增8骨骼蒙皮及行走、待机、坐下、侧躺睡觉、轻幅度招手五种基础动作。Sketchfab款由403,963面减至39,999面，保留原贴图。这是基础动作试用，尚无眨眼、嘴型或独立手指动作，睡觉未制作闭眼。v1.6.5安装包尚不包含此次源码更新。
 
-The source now includes both Mint Pet Hamster (CC0) and Hariidesu's Sketchfab hamster (CC BY 4.0). Up to two living pudding-coat NPCs, sorted by stable ID, use Mint first and Sketchfab second. The main hamster and saves remain unchanged. Both have eight-bone skins and five basic skeletal clips; no facial, eyelid or finger animation. The Sketchfab runtime mesh has 39,999 triangles. Existing v1.6.5 installers do not include this update.
+The source now includes both Mint Pet Hamster (CC0) and Hariidesu's Sketchfab hamster (CC BY 4.0). Up to ten living residents use each model, balanced when fewer than twenty residents are available, without creating new residents. Assignments and coat colors persist in resident records; the main hamster is excluded. Mint has four coat colors, and the Syrian model has chocolate-banded, orange-banded, rust, golden, cream, black and silver coats. These are game appearances, not a biological genetics model. Both have eight-bone skins and five basic skeletal clips; no facial, eyelid or finger animation. The Sketchfab runtime mesh has 39,999 triangles. Existing v1.6.5 installers do not include this update.
 
 Sources: [Mint](https://mint.gg/free-3d-models/pet-hamster), [hamster by Hariidesu](https://sketchfab.com/3d-models/hamster-e9b90769611e41cdb28476d9f0284ff5). Attribution, licenses and modifications: [asset licenses](ASSETS_LICENSE.md) and [Sketchfab derivative notice](assets/models/sketchfab-hamster/LICENSE.md).

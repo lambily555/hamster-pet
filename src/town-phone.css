@@ -44,7 +44,7 @@
 #townPhone .phone-avatar{--fur:#ded7c9;--fur-light:#f8efdc;--accessory:#789579;--eye:#463426;position:relative;display:inline-block;flex:0 0 34px;width:34px;height:34px;padding:0;border:0;border-radius:12px;background:#e9dcca;overflow:hidden;vertical-align:middle}
 #townPhone .phone-avatar[data-coat=silver]{--fur:#f2eee5;--fur-light:#fffaf2;--accessory:#8dabc2;background:#dbe7eb}
 #townPhone .phone-avatar[data-coat=pudding]{--fur:#dfab64;--fur-light:#fff0cb;--accessory:#a880b5;background:#eee0cb}
-#townPhone .phone-avatar[data-coat=purple]{--fur:#a39bab;--fur-light:#ede5e9;--accessory:#719a92;background:#e3ddec}
+#townPhone .phone-avatar:is([data-coat=purple],[data-coat=violet]){--fur:#a39bab;--fur-light:#ede5e9;--accessory:#719a92;background:#e3ddec}
 #townPhone .phone-avatar[data-coat=three-line]{--fur:#8a7b6d;--fur-light:#eee2ce;--accessory:#c57c69;background:#e3dccf}
 #townPhone .ham-ear{position:absolute;top:9%;width:29%;height:33%;border-radius:50%;background:#e9a6a1;border:3px solid var(--fur);z-index:1}
 #townPhone .ham-ear.left{left:7%;transform:rotate(-15deg)}#townPhone .ham-ear.right{right:7%;transform:rotate(15deg)}
@@ -141,3 +141,10 @@
 #townPhone .phone-post-editor [data-phone=publish]{background:#648165;color:white}
 
 #townPhone .phone-scene-photo{aspect-ratio:16/9;background:#e7dfce}
+
+#townPhone .phone-avatar[data-coat=chocolate]{--fur:#654332;--fur-light:#fff6e6}
+#townPhone .phone-avatar[data-coat=fire]{--fur:#c15c24;--fur-light:#fff6e6}
+#townPhone .phone-avatar[data-coat=rust]{--fur:#994b2a;--fur-light:#f4dfbe}
+#townPhone .phone-avatar[data-coat=golden]{--fur:#ad7438;--fur-light:#f6e5bf}
+#townPhone .phone-avatar[data-coat=cream]{--fur:#dac39a;--fur-light:#fff8e9}
+#townPhone .phone-avatar[data-coat=black]{--fur:#25252b;--fur-light:#a4a0a0}
