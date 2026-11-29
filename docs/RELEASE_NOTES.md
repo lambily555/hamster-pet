@@ -1,7 +1,6 @@
-## 鼠鼠桌面小宠 1.6.5 / Hamster Pet 1.6.5
+## Windows v1.6.6
 
-森林向导、营地居民、来访鼠及主鼠统一复用小镇FBX模型、毛发材质与行走动作，尺寸与第一视角眼高协调。森林草土、砂石、木材、树皮、叶面、营地平台与设施材质细化，池水加入轻微波纹，远近视图复用共享颜色/法线贴图。五处答题点支持鼠标悬停显示营地和居民名称，中英西三语同步；退出森林保留小镇共享模型资源。
-
-Forest residents now use the same hamster model, fur and walking animation as the town. Hover over camp facilities or hosts to see localized camp and resident names. Shared model resources remain intact when leaving the forest.
-
-Windows安装版和便携版；Android/iOS共享资源同步，手机安装包尚未发布。未人工安装实测。
+- 包含上次发行后累积的知识森林更新：恢复答题点雕像，精简第一视角，加入向导对话和空格跳跃。
+- 镇民加入两款新模型，每款最多10位，支持巧波、火波、锈色、本色等多种毛色和五种基础动作。
+- 提供 Windows x64 安装版、便携版、便携版桌面快捷方式脚本和 SHA256 校验文件。
+- 新用户从初始状态开始。

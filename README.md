@@ -18,7 +18,7 @@ GitHub 的 **Code → Download ZIP** 是源代码，不是安装包。个人设�
 
 Download a setup or portable EXE from Releases; no developer tools are needed. Source ZIPs require the development setup below. Builds are currently unsigned. Personal saves are local and are not included in downloads.
 
-> Windows v1.6.5发行包包含知识森林；main分支另含原始雕像恢复、第一视角精简、向导对话与空格跳跃调整，尚未打入安装包。新用户从初始资料和初始小镇开始，发行包不包含维护者个人数据。Android/iOS安装包尚未发布。
+> Windows v1.6.6 包含知识森林雕像、第一视角、向导对话及跳跃更新，以及两款居民模型和多种毛色。新用户使用初始资料和初始小镇。Android/iOS 安装包尚未发布。
 
 ## 当前功能
 
@@ -119,7 +119,7 @@ NPC日常动态也会按活动地点配小镇实景图；图片按需生成并�
 
 
 ## 便携版创建桌面快捷方式
-将 Release 中的 create-desktop-shortcut.cmd 与 hamster-pet-portable-1.6.5.exe 放在同一文件夹后，双击 create-desktop-shortcut.cmd。脚本只创建当前用户的桌面快捷方式，不启动程序；已有同名快捷方式时会提示，不会覆盖。请先把便携程序放到固定位置，移动文件夹后需删除旧快捷方式再重新创建。便携版是 Windows 免安装版，不是手机版。
+将 Release 中的 create-desktop-shortcut.cmd 与 hamster-pet-portable-1.6.6.exe 放在同一文件夹后，双击 create-desktop-shortcut.cmd。脚本只创建当前用户的桌面快捷方式，不启动程序；已有同名快捷方式时会提示，不会覆盖。请先把便携程序放到固定位置，移动文件夹后需删除旧快捷方式再重新创建。便携版是 Windows 免安装版，不是手机版。
 
 
 ## 知识森林 / Forest of Knowledge
@@ -135,8 +135,8 @@ Explore five woodland camps with 15 hamster-care questions, explanations, a save
 
 源码现包含两款新模型：Mint Pet Hamster（CC0）及Hariidesu的Sketchfab hamster（CC BY 4.0）。每款最多分配给10位在世居民，居民不足20位时按现有人数均衡分配，不生成额外人口。模型与毛色写入居民资料，重载或排序不换模；主鼠不替换，森林中的同一居民保持一致。Mint款有银白、布丁、灰黑、灰紫毛色；金丝熊款有巧波（巧克力白斑）、火波（橙红白斑）、锈色、本色、奶油、黑色和银白。配色是游戏外观，不模拟真实品种遗传。加载失败保留原模型。
 
-两款均新增8骨骼蒙皮及行走、待机、坐下、侧躺睡觉、轻幅度招手五种基础动作。Sketchfab款由403,963面减至39,999面，保留原贴图。这是基础动作试用，尚无眨眼、嘴型或独立手指动作，睡觉未制作闭眼。v1.6.5安装包尚不包含此次源码更新。
+两款均新增8骨骼蒙皮及行走、待机、坐下、侧躺睡觉、轻幅度招手五种基础动作。Sketchfab款由403,963面减至39,999面，保留原贴图。这是基础动作试用，尚无眨眼、嘴型或独立手指动作，睡觉未制作闭眼。这些更新纳入 Windows v1.6.6。
 
-The source now includes both Mint Pet Hamster (CC0) and Hariidesu's Sketchfab hamster (CC BY 4.0). Up to ten living residents use each model, balanced when fewer than twenty residents are available, without creating new residents. Assignments and coat colors persist in resident records; the main hamster is excluded. Mint has four coat colors, and the Syrian model has chocolate-banded, orange-banded, rust, golden, cream, black and silver coats. These are game appearances, not a biological genetics model. Both have eight-bone skins and five basic skeletal clips; no facial, eyelid or finger animation. The Sketchfab runtime mesh has 39,999 triangles. Existing v1.6.5 installers do not include this update.
+The source now includes both Mint Pet Hamster (CC0) and Hariidesu's Sketchfab hamster (CC BY 4.0). Up to ten living residents use each model, balanced when fewer than twenty residents are available, without creating new residents. Assignments and coat colors persist in resident records; the main hamster is excluded. Mint has four coat colors, and the Syrian model has chocolate-banded, orange-banded, rust, golden, cream, black and silver coats. These are game appearances, not a biological genetics model. Both have eight-bone skins and five basic skeletal clips; no facial, eyelid or finger animation. The Sketchfab runtime mesh has 39,999 triangles. Included in the Windows v1.6.6 release.
 
 Sources: [Mint](https://mint.gg/free-3d-models/pet-hamster), [hamster by Hariidesu](https://sketchfab.com/3d-models/hamster-e9b90769611e41cdb28476d9f0284ff5). Attribution, licenses and modifications: [asset licenses](ASSETS_LICENSE.md) and [Sketchfab derivative notice](assets/models/sketchfab-hamster/LICENSE.md).
