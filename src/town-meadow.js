@@ -77,6 +77,7 @@ export function createTownMeadow(scene, roads, buildings) {
   blooms.receiveShadow=true;
   scene.add(grass,blooms);
 
+  const omega=40;
   const contact={value:new THREE.Vector4(0,0,0,0)};
   const trail={value:new THREE.Vector2()};
   const footprints={value:Array.from({length:4},()=>new THREE.Vector3(0,0,4))};
@@ -96,14 +97,14 @@ export function createTownMeadow(scene, roads, buildings) {
           float t=clamp(dot(fromTrail,along)/max(dot(along,along),.0001),0.,1.);
           vec2 offset=fromTrail-along*t;
           float distanceToStep=length(offset);
-          float pressure=meadowContact.z*(1.-smoothstep(.06,.32,distanceToStep))*(.45+.55*t);
+          float pressure=meadowContact.z*(1.-smoothstep(.055,.26,distanceToStep))*(.45+.55*t);
           for(int i=0;i<4;i++){
             vec3 print=meadowFootprints[i];
             vec2 printOffset=root-print.xy;
             float printDistance=length(printOffset);
-            float elapsed=22.*print.z;
+            float elapsed=${omega.toFixed(1)}*print.z;
             float rebound=(1.+elapsed)*exp(-elapsed);
-            float residual=.78*rebound*(1.-smoothstep(.06,.32,printDistance));
+            float residual=.78*rebound*(1.-smoothstep(.055,.26,printDistance));
             if(residual>pressure){
               pressure=residual;
               offset=printOffset;
@@ -142,7 +143,6 @@ export function createTownMeadow(scene, roads, buildings) {
   scene.add(hills);
   // Critical damping: x(t) = (x0 + (v0 + omega*x0)*t) * exp(-omega*t).
   // Effective natural angular frequency for the short grass blades.
-  const omega=22;
   let releaseVelocity=0,wasNear=false,nextPrint=0;
   const lastPrint=new THREE.Vector2();
   return (position,dt)=>{
@@ -154,13 +154,13 @@ export function createTownMeadow(scene, roads, buildings) {
       if(!wasNear||moved>1.2){
         trail.value.set(position.x,position.z);
         lastPrint.copy(trail.value);
-      }else if(Math.hypot(position.x-lastPrint.x,position.z-lastPrint.y)>.12){
+      }else if(Math.hypot(position.x-lastPrint.x,position.z-lastPrint.y)>.10){
         footprints.value[nextPrint].set(lastPrint.x,lastPrint.y,0);
         nextPrint=(nextPrint+1)%footprints.value.length;
         lastPrint.set(position.x,position.z);
       }
       else {
-        const follow=1-Math.exp(-22*dt);
+        const follow=1-Math.exp(-42*dt);
         trail.value.x+=(step.x-trail.value.x)*follow;
         trail.value.y+=(step.y-trail.value.y)*follow;
       }

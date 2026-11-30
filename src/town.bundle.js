@@ -35490,6 +35490,7 @@ void main() {
     grass.receiveShadow = true;
     blooms.receiveShadow = true;
     scene.add(grass, blooms);
+    const omega = 40;
     const contact = { value: new Vector4(0, 0, 0, 0) };
     const trail = { value: new Vector2() };
     const footprints = { value: Array.from({ length: 4 }, () => new Vector3(0, 0, 4)) };
@@ -35510,14 +35511,14 @@ void main() {
           float t=clamp(dot(fromTrail,along)/max(dot(along,along),.0001),0.,1.);
           vec2 offset=fromTrail-along*t;
           float distanceToStep=length(offset);
-          float pressure=meadowContact.z*(1.-smoothstep(.06,.32,distanceToStep))*(.45+.55*t);
+          float pressure=meadowContact.z*(1.-smoothstep(.055,.26,distanceToStep))*(.45+.55*t);
           for(int i=0;i<4;i++){
             vec3 print=meadowFootprints[i];
             vec2 printOffset=root-print.xy;
             float printDistance=length(printOffset);
-            float elapsed=22.*print.z;
+            float elapsed=${omega.toFixed(1)}*print.z;
             float rebound=(1.+elapsed)*exp(-elapsed);
-            float residual=.78*rebound*(1.-smoothstep(.06,.32,printDistance));
+            float residual=.78*rebound*(1.-smoothstep(.055,.26,printDistance));
             if(residual>pressure){
               pressure=residual;
               offset=printOffset;
@@ -35554,7 +35555,6 @@ void main() {
     }
     hills.count = hillIndex;
     scene.add(hills);
-    const omega = 22;
     let releaseVelocity = 0, wasNear = false, nextPrint = 0;
     const lastPrint = new Vector2();
     return (position, dt) => {
@@ -35566,12 +35566,12 @@ void main() {
         if (!wasNear || moved > 1.2) {
           trail.value.set(position.x, position.z);
           lastPrint.copy(trail.value);
-        } else if (Math.hypot(position.x - lastPrint.x, position.z - lastPrint.y) > 0.12) {
+        } else if (Math.hypot(position.x - lastPrint.x, position.z - lastPrint.y) > 0.1) {
           footprints.value[nextPrint].set(lastPrint.x, lastPrint.y, 0);
           nextPrint = (nextPrint + 1) % footprints.value.length;
           lastPrint.set(position.x, position.z);
         } else {
-          const follow = 1 - Math.exp(-22 * dt);
+          const follow = 1 - Math.exp(-42 * dt);
           trail.value.x += (step2.x - trail.value.x) * follow;
           trail.value.y += (step2.y - trail.value.y) * follow;
         }
