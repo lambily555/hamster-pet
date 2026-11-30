@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 export function createTownMeadow(scene, roads, buildings) {
-  const step=.112, cells=Math.ceil(36/step);
+  const step=.093, cells=Math.ceil(36/step);
   const paths=roads.map(road=>{
     road.updateWorldMatrix(true,false);
     const {width,depth}=road.geometry.parameters;
@@ -29,12 +29,12 @@ export function createTownMeadow(scene, roads, buildings) {
   for(let i=0;i<5;i++){
     const angle=i*2.39996;
     const x=Math.cos(angle)*.069,z=Math.sin(angle)*.075;
-    const width=.010+i*.0009, height=.245+i*.020;
-    const bend=.051+i*.006, offset=positions.length/3;
+    const width=.010+i*.0009, height=.285+i*.022;
+    const bend=.066+i*.008, offset=positions.length/3;
     positions.push(x-width,0,z,x+width,0,z,x+width*.57,height*.57,z+.026,
       x-width*.60,height*.57,z+.026,x+bend,height,z+.052);
     colors.push(.81,.85,.69,.81,.85,.69,.91,.94,.79,.91,.94,.79,1,1,.91);
-    indices.push(offset,offset+1,offset+2,offset,offset+2,offset+3,offset+3,offset+2,offset+4);
+    indices.push(offset,offset+1,offset+4,offset,offset+4,offset+3);
   }
   blade.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
   blade.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));

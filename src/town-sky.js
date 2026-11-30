@@ -37,8 +37,8 @@ export function createTownSky(scene, sun) {
         vec3 color=mix(horizon,zenith,pow(max(0.,ray.y),.55));
         float alignment=dot(ray,solar);
         float halo=pow(max(0.,alignment),95.);
-        float disk=smoothstep(.99935,.99962,alignment);
-        color+=sunlight*(halo*vec3(.37,.25,.12)+disk*vec3(3.4,2.8,1.8));
+
+        color+=sunlight*(halo*vec3(.37,.25,.12));
         vec2 p=ray.xz/max(.13,ray.y)*2.45+vec2(7.3,1.5);
         float density=cloud(p);
         float threshold=mix(.53,.38,overcast);
@@ -54,12 +54,27 @@ export function createTownSky(scene, sun) {
   const sky = new THREE.Mesh(new THREE.SphereGeometry(62,32,16),material);
   sky.frustumCulled=false;
   sky.renderOrder=-100;
-  scene.add(sky);
+  const sunModel=new THREE.Mesh(
+    new THREE.SphereGeometry(2.4,32,16),
+    new THREE.MeshBasicMaterial({color:0xffedac,depthWrite:false,depthTest:false})
+  );
+  sunModel.name='town-sun';
+  sunModel.renderOrder=-99;
+  sunModel.frustumCulled=false;
+  sunModel.onBeforeRender=(_,scene,camera)=>{
+    sunModel.position.copy(camera.position).addScaledVector(uniforms.solar.value,74);
+    sunModel.updateMatrixWorld();
+    sunModel.modelViewMatrix.multiplyMatrices(camera.matrixWorldInverse,sunModel.matrixWorld);
+  };
+  sunModel.position.copy(uniforms.solar.value).multiplyScalar(74);
+  scene.add(sky,sunModel);
   return (weather,night,dusk)=>{
     const rain=weather==='小雨', cloudy=rain||weather==='多云';
     uniforms.horizon.value.set(night?0x334766:dusk?0xe7bba7:rain?0xa6b7c8:0xc5dcee);
     uniforms.zenith.value.set(night?0x17253f:dusk?0x627daf:rain?0x778b9d:0x448dce);
     uniforms.sunlight.value=night?0:rain?.06:cloudy?.48:1;
+    sunModel.visible=!night&&!rain;
+    sunModel.material.color.set(cloudy?0xffdeb0:0xfff2bd);
     uniforms.overcast.value=rain?1:cloudy?.47:0;
   };
 }

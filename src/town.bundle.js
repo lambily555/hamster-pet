@@ -35315,8 +35315,8 @@ void main() {
         vec3 color=mix(horizon,zenith,pow(max(0.,ray.y),.55));
         float alignment=dot(ray,solar);
         float halo=pow(max(0.,alignment),95.);
-        float disk=smoothstep(.99935,.99962,alignment);
-        color+=sunlight*(halo*vec3(.37,.25,.12)+disk*vec3(3.4,2.8,1.8));
+
+        color+=sunlight*(halo*vec3(.37,.25,.12));
         vec2 p=ray.xz/max(.13,ray.y)*2.45+vec2(7.3,1.5);
         float density=cloud(p);
         float threshold=mix(.53,.38,overcast);
@@ -35332,19 +35332,34 @@ void main() {
     const sky = new Mesh(new SphereGeometry(62, 32, 16), material3);
     sky.frustumCulled = false;
     sky.renderOrder = -100;
-    scene.add(sky);
+    const sunModel = new Mesh(
+      new SphereGeometry(2.4, 32, 16),
+      new MeshBasicMaterial({ color: 16772524, depthWrite: false, depthTest: false })
+    );
+    sunModel.name = "town-sun";
+    sunModel.renderOrder = -99;
+    sunModel.frustumCulled = false;
+    sunModel.onBeforeRender = (_, scene2, camera) => {
+      sunModel.position.copy(camera.position).addScaledVector(uniforms.solar.value, 74);
+      sunModel.updateMatrixWorld();
+      sunModel.modelViewMatrix.multiplyMatrices(camera.matrixWorldInverse, sunModel.matrixWorld);
+    };
+    sunModel.position.copy(uniforms.solar.value).multiplyScalar(74);
+    scene.add(sky, sunModel);
     return (weather, night, dusk) => {
       const rain = weather === "\u5C0F\u96E8", cloudy = rain || weather === "\u591A\u4E91";
       uniforms.horizon.value.set(night ? 3360614 : dusk ? 15186855 : rain ? 10926024 : 12967150);
       uniforms.zenith.value.set(night ? 1516863 : dusk ? 6454703 : rain ? 7834525 : 4492750);
       uniforms.sunlight.value = night ? 0 : rain ? 0.06 : cloudy ? 0.48 : 1;
+      sunModel.visible = !night && !rain;
+      sunModel.material.color.set(cloudy ? 16768688 : 16773821);
       uniforms.overcast.value = rain ? 1 : cloudy ? 0.47 : 0;
     };
   }
 
   // src/town-meadow.js
   function createTownMeadow(scene, roads, buildings) {
-    const step = 0.112, cells = Math.ceil(36 / step);
+    const step = 0.093, cells = Math.ceil(36 / step);
     const paths = roads.map((road) => {
       road.updateWorldMatrix(true, false);
       const { width, depth } = road.geometry.parameters;
@@ -35372,8 +35387,8 @@ void main() {
     for (let i2 = 0; i2 < 5; i2++) {
       const angle = i2 * 2.39996;
       const x2 = Math.cos(angle) * 0.069, z = Math.sin(angle) * 0.075;
-      const width = 0.01 + i2 * 9e-4, height = 0.245 + i2 * 0.02;
-      const bend = 0.051 + i2 * 6e-3, offset = positions.length / 3;
+      const width = 0.01 + i2 * 9e-4, height = 0.285 + i2 * 0.022;
+      const bend = 0.066 + i2 * 8e-3, offset = positions.length / 3;
       positions.push(
         x2 - width,
         0,
@@ -35392,7 +35407,7 @@ void main() {
         z + 0.052
       );
       colors2.push(0.81, 0.85, 0.69, 0.81, 0.85, 0.69, 0.91, 0.94, 0.79, 0.91, 0.94, 0.79, 1, 1, 0.91);
-      indices.push(offset, offset + 1, offset + 2, offset, offset + 2, offset + 3, offset + 3, offset + 2, offset + 4);
+      indices.push(offset, offset + 1, offset + 4, offset, offset + 4, offset + 3);
     }
     blade.setAttribute("position", new Float32BufferAttribute(positions, 3));
     blade.setAttribute("color", new Float32BufferAttribute(colors2, 3));
