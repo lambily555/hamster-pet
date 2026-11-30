@@ -77,6 +77,35 @@ export function createTownMeadow(scene, roads, buildings) {
   blooms.receiveShadow=true;
   scene.add(grass,blooms);
 
+  const contact={value:new THREE.Vector4(0,0,0,0)};
+  const trail={value:new THREE.Vector2()};
+  function enableFootsteps(material,flower){
+    material.customProgramCacheKey=()=>flower?'meadow-flower-footsteps':'meadow-grass-footsteps';
+    material.onBeforeCompile=shader=>{
+      shader.uniforms.meadowContact=contact;
+      shader.uniforms.meadowTrail=trail;
+      shader.vertexShader='uniform vec4 meadowContact;\nuniform vec2 meadowTrail;\n'+shader.vertexShader;
+      shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>',
+        THREE.ShaderChunk.project_vertex.replace('mvPosition = instanceMatrix * mvPosition;',`
+          mvPosition = instanceMatrix * mvPosition;
+          vec2 root=instanceMatrix[3].xz;
+          vec2 fromTrail=root-meadowTrail;
+          vec2 along=meadowContact.xy-meadowTrail;
+          float t=clamp(dot(fromTrail,along)/max(dot(along,along),.0001),0.,1.);
+          vec2 offset=fromTrail-along*t;
+          float distanceToStep=length(offset);
+          float pressure=meadowContact.z*(1.-smoothstep(.08,.42,distanceToStep))*(.45+.55*t);
+          vec2 outward=distanceToStep>.001?offset/distanceToStep:vec2(1.,0.);
+          float tip=${flower?'1.0':'clamp(position.y*2.8,0.,1.)'};
+          vec2 drag=along/max(length(along),.10);
+          mvPosition.xz+=(outward*.14+drag*.048)*pressure*tip;
+          mvPosition.y-=pressure*tip*${flower?'.055':'max(0.,mvPosition.y-instanceMatrix[3].y)*.40'};
+        `));
+    };
+  }
+  enableFootsteps(grass.material,false);
+  enableFootsteps(blooms.material,true);
+
   const base=new THREE.Mesh(new THREE.CircleGeometry(123,72),new THREE.MeshLambertMaterial({color:0x7a9b65}));
   base.rotation.x=-Math.PI/2;
   base.position.y=-.69;
@@ -96,4 +125,24 @@ export function createTownMeadow(scene, roads, buildings) {
   }
   hills.count=hillIndex;
   scene.add(hills);
+  let wasNear=false;
+  return (position,dt)=>{
+    const near=position&&position.x**2+position.z**2<18**2;
+    const step=contact.value;
+    if(near){
+      const moved=Math.hypot(position.x-step.x,position.z-step.y);
+      if(!wasNear||moved>1.2)trail.value.set(position.x,position.z);
+      else {
+        const follow=1-Math.exp(-6*dt);
+        trail.value.x+=(step.x-trail.value.x)*follow;
+        trail.value.y+=(step.y-trail.value.y)*follow;
+      }
+      step.x=position.x;
+      step.y=position.z;
+      step.z=1;
+    }else{
+      step.z*=Math.exp(-7*dt);
+    }
+    wasNear=Boolean(near);
+  };
 }

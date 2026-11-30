@@ -35489,6 +35489,36 @@ void main() {
     grass.receiveShadow = true;
     blooms.receiveShadow = true;
     scene.add(grass, blooms);
+    const contact = { value: new Vector4(0, 0, 0, 0) };
+    const trail = { value: new Vector2() };
+    function enableFootsteps(material3, flower) {
+      material3.customProgramCacheKey = () => flower ? "meadow-flower-footsteps" : "meadow-grass-footsteps";
+      material3.onBeforeCompile = (shader) => {
+        shader.uniforms.meadowContact = contact;
+        shader.uniforms.meadowTrail = trail;
+        shader.vertexShader = "uniform vec4 meadowContact;\nuniform vec2 meadowTrail;\n" + shader.vertexShader;
+        shader.vertexShader = shader.vertexShader.replace(
+          "#include <project_vertex>",
+          ShaderChunk.project_vertex.replace("mvPosition = instanceMatrix * mvPosition;", `
+          mvPosition = instanceMatrix * mvPosition;
+          vec2 root=instanceMatrix[3].xz;
+          vec2 fromTrail=root-meadowTrail;
+          vec2 along=meadowContact.xy-meadowTrail;
+          float t=clamp(dot(fromTrail,along)/max(dot(along,along),.0001),0.,1.);
+          vec2 offset=fromTrail-along*t;
+          float distanceToStep=length(offset);
+          float pressure=meadowContact.z*(1.-smoothstep(.08,.42,distanceToStep))*(.45+.55*t);
+          vec2 outward=distanceToStep>.001?offset/distanceToStep:vec2(1.,0.);
+          float tip=${flower ? "1.0" : "clamp(position.y*2.8,0.,1.)"};
+          vec2 drag=along/max(length(along),.10);
+          mvPosition.xz+=(outward*.14+drag*.048)*pressure*tip;
+          mvPosition.y-=pressure*tip*${flower ? ".055" : "max(0.,mvPosition.y-instanceMatrix[3].y)*.40"};
+        `)
+        );
+      };
+    }
+    enableFootsteps(grass.material, false);
+    enableFootsteps(blooms.material, true);
     const base = new Mesh(new CircleGeometry(123, 72), new MeshLambertMaterial({ color: 8035173 }));
     base.rotation.x = -Math.PI / 2;
     base.position.y = -0.69;
@@ -35508,6 +35538,26 @@ void main() {
     }
     hills.count = hillIndex;
     scene.add(hills);
+    let wasNear = false;
+    return (position, dt) => {
+      const near = position && position.x ** 2 + position.z ** 2 < 18 ** 2;
+      const step2 = contact.value;
+      if (near) {
+        const moved = Math.hypot(position.x - step2.x, position.z - step2.y);
+        if (!wasNear || moved > 1.2) trail.value.set(position.x, position.z);
+        else {
+          const follow = 1 - Math.exp(-6 * dt);
+          trail.value.x += (step2.x - trail.value.x) * follow;
+          trail.value.y += (step2.y - trail.value.y) * follow;
+        }
+        step2.x = position.x;
+        step2.y = position.z;
+        step2.z = 1;
+      } else {
+        step2.z *= Math.exp(-7 * dt);
+      }
+      wasNear = Boolean(near);
+    };
   }
 
   // node_modules/.pnpm/three@0.185.1/node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
@@ -47155,7 +47205,7 @@ void main() {
       clickable.push(obj);
       scene.add(obj);
     });
-    createTownMeadow(scene, meadowRoads, [...placeModels.values()]);
+    const updateMeadow = createTownMeadow(scene, meadowRoads, [...placeModels.values()]);
     const pet = hamster();
     pet.userData.mainPet = true;
     scene.add(pet);
@@ -49267,6 +49317,7 @@ void main() {
       } else if (t > hoverUntil || !hoverPointer || drag) hoveredActor = null;
       renderActor(pet, life.actors.get("main"), t);
       const main = life.actors.get("main");
+      updateMeadow(main && !main.inside && worldState.alive !== false && (!firstPerson || jumpHeight < 0.16) ? main.position : null, dt);
       if (firstPerson && main) updateFirstContext(main.inside || main.place);
       viewArea.setFromProjectionMatrix(viewMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
       roomCache.forEach((indoor, name) => {
