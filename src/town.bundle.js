@@ -35284,21 +35284,21 @@ void main() {
     const color = new Color();
     const blade = new BufferGeometry();
     blade.setAttribute("position", new Float32BufferAttribute([
-      -0.055,
+      -0.021,
       0,
       0,
-      0.055,
+      0.021,
       0,
       0,
-      0.033,
-      0.19,
+      0.012,
+      0.17,
       0.03,
-      -0.035,
-      0.19,
+      -0.012,
+      0.17,
       0.03,
-      0.044,
-      0.34,
-      0.095
+      0.066,
+      0.26,
+      0.09
     ], 3));
     blade.setIndex([0, 1, 2, 0, 2, 3, 3, 2, 4]);
     blade.setAttribute("color", new Float32BufferAttribute([
@@ -35319,9 +35319,9 @@ void main() {
       0.76
     ], 3));
     blade.computeVertexNormals();
-    const grass = new InstancedMesh(blade, new MeshLambertMaterial({ side: DoubleSide, vertexColors: true }), 8600);
-    const blooms = new InstancedMesh(new SphereGeometry(1, 5, 3), new MeshLambertMaterial(), 420);
-    const greens = [8302138, 10077261, 6460730, 11846996, 5539384];
+    const grass = new InstancedMesh(blade, new MeshLambertMaterial({ side: DoubleSide, vertexColors: true }), 10500);
+    const blooms = new InstancedMesh(new SphereGeometry(1, 5, 3), new MeshLambertMaterial(), 85);
+    const greens = [7904841, 8627275, 7706693, 9349712, 7443267];
     const flowers = [16762325, 16773583, 15112898, 15385439];
     const point2 = new Vector3();
     let blades = 0, blossoms = 0;
@@ -35334,18 +35334,18 @@ void main() {
         road.worldToLocal(point2);
         return Math.abs(point2.x) < road.geometry.parameters.width / 2 + 0.16 && Math.abs(point2.z) < road.geometry.parameters.depth / 2 + 0.16;
       })) continue;
-      const patch = 0.5 + 0.5 * Math.sin(x2 * 1.37 + Math.sin(z * 0.87)) * Math.cos(z * 1.01);
-      if (random() > 0.27 + patch * 0.65) continue;
-      const height = 0.38 + random() * 0.62;
+      const patch = 0.5 + 0.5 * Math.sin(x2 * 0.43 + Math.sin(z * 0.34)) * Math.cos(z * 0.39);
+      if (random() > 0.12 + patch * 0.82) continue;
+      const height = 0.3 + patch * 0.43 + random() * 0.18;
       dummy.position.set(x2, -0.026, z);
       dummy.scale.set(0.55 + random() * 0.6, height, 0.6);
       dummy.rotation.set(0, random() * Math.PI * 2, 0);
       dummy.updateMatrix();
       grass.setMatrixAt(blades, dummy.matrix);
       grass.setColorAt(blades++, color.set(greens[Math.floor(random() * greens.length)]));
-      if (blossoms < blooms.count && patch > 0.43 && random() < 0.067) {
-        dummy.position.y = height * 0.31;
-        dummy.scale.set(0.045, 0.024, 0.047);
+      if (blossoms < blooms.count && patch > 0.82 && random() < 0.027) {
+        dummy.position.y = height * 0.25;
+        dummy.scale.set(0.03, 0.016, 0.031);
         dummy.updateMatrix();
         blooms.setMatrixAt(blossoms, dummy.matrix);
         blooms.setColorAt(blossoms++, color.set(flowers[Math.floor(random() * flowers.length)]));
@@ -39638,7 +39638,17 @@ void main() {
     group.name = "\u5916\u56F4\u6811\u6728";
     const count = 34, trunks = new InstancedMesh(new CylinderGeometry(0.065, 0.11, 0.65, 9), worldMaterial("bark", 8414285), count);
     const branches = new InstancedMesh(new CylinderGeometry(0.016, 0.035, 1, 7), trunks.material, count * 3);
-    const crowns = new InstancedMesh(new SphereGeometry(1, 9, 7), worldMaterial("foliage", 8100704), count * 7);
+    const crownShape = new SphereGeometry(1, 9, 7);
+    const vertices = crownShape.attributes.position;
+    for (let i2 = 0; i2 < vertices.count; i2++) {
+      const x2 = vertices.getX(i2), y = vertices.getY(i2), z = vertices.getZ(i2);
+      const ripple = 1 + 0.16 * Math.sin(x2 * 11 + y * 7) * Math.cos(z * 9 - y * 6);
+      vertices.setXYZ(i2, x2 * ripple, y * ripple, z * ripple);
+    }
+    crownShape.computeVertexNormals();
+    const needles = new InstancedMesh(new ConeGeometry(1, 1, 9, 2), worldMaterial("foliage", 8493686), count * 4);
+    let needleIndex = 0, crownIndex = 0, leafIndex = 0;
+    const crowns = new InstancedMesh(crownShape, worldMaterial("foliage", 8100704), count * 7);
     const leaves = new InstancedMesh(new SphereGeometry(1, 5, 3), worldMaterial("foliage", 9414508), count * 42);
     const dummy = new Object3D(), up = new Vector3(0, 1, 0), color = new Color();
     const put = (batch, index, x2, y, z, sx, sy, sz, yaw = 0) => {
@@ -39649,7 +39659,7 @@ void main() {
       batch.setMatrixAt(index, dummy.matrix);
     };
     for (let i2 = 0; i2 < count; i2++) {
-      const angle = i2 / count * Math.PI * 2, x2 = Math.cos(angle) * 17.1, z = Math.sin(angle) * 17.1, height = 0.94 + i2 % 5 * 0.035;
+      const angle = i2 / count * Math.PI * 2, x2 = Math.cos(angle) * 17.1, z = Math.sin(angle) * 17.1, kind = i2 % 5 === 0 ? 2 : i2 % 3 === 0 ? 1 : 0, height = (kind === 2 ? 1.65 : 1.32) + i2 % 5 * 0.1;
       put(trunks, i2, x2, 0.325 * height, z, 1, height, 1);
       for (let j = 0; j < 3; j++) {
         const a = angle + j * Math.PI * 2 / 3, start = new Vector3(x2, 0.4 * height, z), end = new Vector3(x2 + Math.cos(a) * 0.2, 0.8 * height, z + Math.sin(a) * 0.2), direction = end.clone().sub(start);
@@ -39659,23 +39669,35 @@ void main() {
         dummy.updateMatrix();
         branches.setMatrixAt(i2 * 3 + j, dummy.matrix);
       }
+      if (kind === 2) {
+        for (let layer = 0; layer < 4; layer++) {
+          const width = 0.4 - layer * 0.073;
+          put(needles, needleIndex, x2, 0.65 * height + layer * 0.19 * height, z, width, 0.52 * height, width, angle + layer * 0.25);
+          needles.setColorAt(needleIndex++, color.setHSL(0.3 + layer * 0.012, 0.31, 0.44 + layer * 0.055));
+        }
+        continue;
+      }
+      const spread = kind === 1 ? 0.16 : 0.36;
       for (let j = 0; j < 7; j++) {
-        const a = j * 2.4 + angle, r = j === 6 ? 0 : 0.2, y = j === 6 ? 1.02 : 0.78 + j % 2 * 0.13;
-        put(crowns, i2 * 7 + j, x2 + Math.cos(a) * r, y * height, z + Math.sin(a) * r, 0.21, 0.23 * height, 0.2, a);
-        crowns.setColorAt(i2 * 7 + j, color.setHSL(0.25 + i2 % 3 * 0.012, 0.23, 0.68 + j % 3 * 0.04));
+        const a = j * 2.4 + angle, r = j === 6 ? 0 : spread, y = j === 6 ? 1.02 : 0.78 + j % 2 * 0.13;
+        put(crowns, crownIndex, x2 + Math.cos(a) * r, y * height, z + Math.sin(a) * r, 0.27, (kind === 1 ? 0.32 : 0.2) * height, 0.25, a);
+        crowns.setColorAt(crownIndex++, color.setHSL(0.25 + i2 % 3 * 0.012, 0.23, 0.68 + j % 3 * 0.04));
       }
       for (let j = 0; j < 42; j++) {
-        const cluster = j % 7, a = cluster * 2.4 + angle, r = cluster === 6 ? 0 : 0.2, cy = cluster === 6 ? 1.02 : 0.78 + cluster % 2 * 0.13;
+        const cluster = j % 7, a = cluster * 2.4 + angle, r = cluster === 6 ? 0 : spread, cy = cluster === 6 ? 1.02 : 0.78 + cluster % 2 * 0.13;
         const phi = j * 2.39996, theta = (Math.floor(j / 7) + 0.5) * Math.PI / 6, normal = new Vector3(Math.sin(theta) * Math.cos(phi), Math.cos(theta), Math.sin(theta) * Math.sin(phi));
-        dummy.position.set(x2 + Math.cos(a) * r + normal.x * 0.21, (cy + normal.y * 0.23) * height, z + Math.sin(a) * r + normal.z * 0.2);
+        dummy.position.set(x2 + Math.cos(a) * r + normal.x * 0.27, (cy + normal.y * (kind === 1 ? 0.32 : 0.2)) * height, z + Math.sin(a) * r + normal.z * 0.25);
         dummy.quaternion.setFromUnitVectors(up, normal);
         dummy.scale.set(0.08, 0.014, 0.042);
         dummy.updateMatrix();
-        leaves.setMatrixAt(i2 * 42 + j, dummy.matrix);
-        leaves.setColorAt(i2 * 42 + j, color.setHSL(0.23 + j % 3 * 0.015, 0.28, 0.65 + j % 4 * 0.04));
+        leaves.setMatrixAt(leafIndex, dummy.matrix);
+        leaves.setColorAt(leafIndex++, color.setHSL(0.23 + j % 3 * 0.015, 0.28, 0.65 + j % 4 * 0.04));
       }
     }
-    for (const mesh of [trunks, branches, crowns, leaves]) {
+    crowns.count = crownIndex;
+    leaves.count = leafIndex;
+    needles.count = needleIndex;
+    for (const mesh of [trunks, branches, crowns, leaves, needles]) {
       mesh.receiveShadow = true;
       mesh.castShadow = mesh !== leaves;
       mesh.computeBoundingSphere();
@@ -46833,11 +46855,12 @@ void main() {
     const ambient = new HemisphereLight(16774367, 6714989, 2.4);
     scene.add(ambient);
     const sun = new DirectionalLight(16770237, 3.1);
-    sun.position.set(-8, 15, -7);
+    sun.position.set(-16, 13, -9);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
     Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 0.5, far: 60 });
-    sun.shadow.normalBias = 0.015;
+    sun.shadow.radius = 2;
+    sun.shadow.normalBias = 0.012;
     sun.shadow.bias = -15e-5;
     scene.add(sun);
     const pmrem = new PMREMGenerator(renderer), environment = new RoomEnvironment();
@@ -49130,8 +49153,8 @@ void main() {
       scene.fog.color.copy(sky);
       ambient.color.set(night ? 11782127 : dusk ? 16769232 : 14478591);
       ambient.groundColor.set(8749157);
-      ambient.intensity = (night ? 0.65 : dusk ? 1.1 : 1.55) * (next.weather?.light || 1);
-      sun.intensity = (night ? 0.38 : dusk ? 1.15 : 2.2) * (next.weather?.light || 1);
+      ambient.intensity = (night ? 0.65 : dusk ? 0.95 : 1.18) * (next.weather?.light || 1);
+      sun.intensity = (night ? 0.38 : dusk ? 1.35 : 2.8) * (next.weather?.light || 1);
       sun.color.set(night ? 7968194 : dusk ? 16758383 : 16770237);
       lampBulbs.forEach(({ material: material3, light, pool }) => {
         material3.emissiveIntensity = lampsOn ? night ? 1.8 : 1.6 : 0;

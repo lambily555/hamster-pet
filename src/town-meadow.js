@@ -8,16 +8,16 @@ export function createTownMeadow(scene, roads, buildings) {
   const color = new THREE.Color();
   const blade = new THREE.BufferGeometry();
   blade.setAttribute('position', new THREE.Float32BufferAttribute([
-    -.055,0,0, .055,0,0, .033,.19,.03, -.035,.19,.03, .044,.34,.095
+    -.021,0,0, .021,0,0, .012,.17,.03, -.012,.17,.03, .066,.26,.09
   ],3));
   blade.setIndex([0,1,2,0,2,3,3,2,4]);
   blade.setAttribute('color', new THREE.Float32BufferAttribute([
     .42,.52,.32,.42,.52,.32,.76,.85,.53,.76,.85,.53,1,1,.76
   ],3));
   blade.computeVertexNormals();
-  const grass = new THREE.InstancedMesh(blade,new THREE.MeshLambertMaterial({side:THREE.DoubleSide,vertexColors:true}),8600);
-  const blooms = new THREE.InstancedMesh(new THREE.SphereGeometry(1,5,3),new THREE.MeshLambertMaterial(),420);
-  const greens = [0x7eae3a,0x99c44d,0x62953a,0xb4c554,0x548638];
+  const grass = new THREE.InstancedMesh(blade,new THREE.MeshLambertMaterial({side:THREE.DoubleSide,vertexColors:true}),10500);
+  const blooms = new THREE.InstancedMesh(new THREE.SphereGeometry(1,5,3),new THREE.MeshLambertMaterial(),85);
+  const greens = [0x789e49,0x83a44b,0x759845,0x8eaa50,0x719343];
   const flowers = [0xffc5d5,0xfff1cf,0xe69ac2,0xeac35f];
   const point = new THREE.Vector3();
   let blades = 0, blossoms = 0;
@@ -31,18 +31,18 @@ export function createTownMeadow(scene, roads, buildings) {
       return Math.abs(point.x)<road.geometry.parameters.width/2+.16 &&
         Math.abs(point.z)<road.geometry.parameters.depth/2+.16;
     }))continue;
-    const patch=.5+.5*Math.sin(x*1.37+Math.sin(z*.87))*Math.cos(z*1.01);
-    if(random()>.27+patch*.65)continue;
-    const height=.38+random()*.62;
+    const patch=.5+.5*Math.sin(x*.43+Math.sin(z*.34))*Math.cos(z*.39);
+    if(random()>.12+patch*.82)continue;
+    const height=.30+patch*.43+random()*.18;
     dummy.position.set(x,-.026,z);
     dummy.scale.set(.55+random()*.6,height,.6);
     dummy.rotation.set(0,random()*Math.PI*2,0);
     dummy.updateMatrix();
     grass.setMatrixAt(blades,dummy.matrix);
     grass.setColorAt(blades++,color.set(greens[Math.floor(random()*greens.length)]));
-    if(blossoms<blooms.count && patch>.43 && random()<.067){
-      dummy.position.y=height*.31;
-      dummy.scale.set(.045,.024,.047);
+    if(blossoms<blooms.count && patch>.82 && random()<.027){
+      dummy.position.y=height*.25;
+      dummy.scale.set(.030,.016,.031);
       dummy.updateMatrix();
       blooms.setMatrixAt(blossoms,dummy.matrix);
       blooms.setColorAt(blossoms++,color.set(flowers[Math.floor(random()*flowers.length)]));
