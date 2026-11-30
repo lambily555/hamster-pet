@@ -125,7 +125,10 @@ export function createTownMeadow(scene, roads, buildings) {
   }
   hills.count=hillIndex;
   scene.add(hills);
-  let wasNear=false;
+  // Critical damping: x(t) = (x0 + (v0 + omega*x0)*t) * exp(-omega*t).
+  // Effective natural angular frequency for the short grass blades.
+  const omega=22;
+  let releaseVelocity=0,wasNear=false;
   return (position,dt)=>{
     const near=position&&position.x**2+position.z**2<18**2;
     const step=contact.value;
@@ -140,8 +143,12 @@ export function createTownMeadow(scene, roads, buildings) {
       step.x=position.x;
       step.y=position.z;
       step.z=1;
+      releaseVelocity=0;
     }else{
-      step.z*=Math.exp(-24*dt);
+      const momentum=releaseVelocity+omega*step.z;
+      const decay=Math.exp(-omega*dt);
+      releaseVelocity=(releaseVelocity-omega*momentum*dt)*decay;
+      step.z=(step.z+momentum*dt)*decay;
     }
     wasNear=Boolean(near);
   };

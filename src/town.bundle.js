@@ -35539,7 +35539,8 @@ void main() {
     }
     hills.count = hillIndex;
     scene.add(hills);
-    let wasNear = false;
+    const omega = 22;
+    let releaseVelocity = 0, wasNear = false;
     return (position, dt) => {
       const near = position && position.x ** 2 + position.z ** 2 < 18 ** 2;
       const step2 = contact.value;
@@ -35554,8 +35555,12 @@ void main() {
         step2.x = position.x;
         step2.y = position.z;
         step2.z = 1;
+        releaseVelocity = 0;
       } else {
-        step2.z *= Math.exp(-24 * dt);
+        const momentum = releaseVelocity + omega * step2.z;
+        const decay = Math.exp(-omega * dt);
+        releaseVelocity = (releaseVelocity - omega * momentum * dt) * decay;
+        step2.z = (step2.z + momentum * dt) * decay;
       }
       wasNear = Boolean(near);
     };
