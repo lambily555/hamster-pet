@@ -4,6 +4,7 @@ const { pathToFileURL } = require('url');
 const { spawn } = require('child_process');
 const fs = require('fs');
 const identity = require('./pet-identity');
+const { startAutomaticUpdates } = require('./windows-auto-update');
 if (process.env.DASHBOARD_CAPTURE_PATH) app.setPath('userData', path.join(path.dirname(process.env.DASHBOARD_CAPTURE_PATH), '.dashboard-qa-profile'));
 if (process.env.DASHBOARD_PANELS_CAPTURE_DIR || process.env.DASHBOARD_TEST_REPORT) {
   app.disableHardwareAcceleration();
