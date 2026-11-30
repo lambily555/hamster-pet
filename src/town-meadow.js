@@ -94,7 +94,7 @@ export function createTownMeadow(scene, roads, buildings) {
           float t=clamp(dot(fromTrail,along)/max(dot(along,along),.0001),0.,1.);
           vec2 offset=fromTrail-along*t;
           float distanceToStep=length(offset);
-          float pressure=meadowContact.z*(1.-smoothstep(.08,.42,distanceToStep))*(.45+.55*t);
+          float pressure=meadowContact.z*(1.-smoothstep(.06,.32,distanceToStep))*(.45+.55*t);
           vec2 outward=distanceToStep>.001?offset/distanceToStep:vec2(1.,0.);
           float tip=${flower?'1.0':'clamp(position.y*2.8,0.,1.)'};
           vec2 drag=along/max(length(along),.10);
@@ -133,7 +133,7 @@ export function createTownMeadow(scene, roads, buildings) {
       const moved=Math.hypot(position.x-step.x,position.z-step.y);
       if(!wasNear||moved>1.2)trail.value.set(position.x,position.z);
       else {
-        const follow=1-Math.exp(-6*dt);
+        const follow=1-Math.exp(-22*dt);
         trail.value.x+=(step.x-trail.value.x)*follow;
         trail.value.y+=(step.y-trail.value.y)*follow;
       }
@@ -141,7 +141,7 @@ export function createTownMeadow(scene, roads, buildings) {
       step.y=position.z;
       step.z=1;
     }else{
-      step.z*=Math.exp(-7*dt);
+      step.z*=Math.exp(-24*dt);
     }
     wasNear=Boolean(near);
   };

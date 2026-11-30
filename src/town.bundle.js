@@ -35508,7 +35508,7 @@ void main() {
           float t=clamp(dot(fromTrail,along)/max(dot(along,along),.0001),0.,1.);
           vec2 offset=fromTrail-along*t;
           float distanceToStep=length(offset);
-          float pressure=meadowContact.z*(1.-smoothstep(.08,.42,distanceToStep))*(.45+.55*t);
+          float pressure=meadowContact.z*(1.-smoothstep(.06,.32,distanceToStep))*(.45+.55*t);
           vec2 outward=distanceToStep>.001?offset/distanceToStep:vec2(1.,0.);
           float tip=${flower ? "1.0" : "clamp(position.y*2.8,0.,1.)"};
           vec2 drag=along/max(length(along),.10);
@@ -35547,7 +35547,7 @@ void main() {
         const moved = Math.hypot(position.x - step2.x, position.z - step2.y);
         if (!wasNear || moved > 1.2) trail.value.set(position.x, position.z);
         else {
-          const follow = 1 - Math.exp(-6 * dt);
+          const follow = 1 - Math.exp(-22 * dt);
           trail.value.x += (step2.x - trail.value.x) * follow;
           trail.value.y += (step2.y - trail.value.y) * follow;
         }
@@ -35555,7 +35555,7 @@ void main() {
         step2.y = position.z;
         step2.z = 1;
       } else {
-        step2.z *= Math.exp(-7 * dt);
+        step2.z *= Math.exp(-24 * dt);
       }
       wasNear = Boolean(near);
     };
