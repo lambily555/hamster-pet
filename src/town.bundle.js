@@ -35314,12 +35314,12 @@ void main() {
       void main(){
         vec3 ray=normalize(direction);
         vec3 color=mix(horizon,zenith,pow(max(0.,ray.y),.55));
-        vec2 starGrid=vec2(atan(ray.z,ray.x),asin(clamp(ray.y,-1.,1.)))*vec2(105.,145.);
+        vec2 starGrid=vec2(atan(ray.z,ray.x),asin(clamp(ray.y,-1.,1.)))*vec2(58.,74.);
         vec2 cell=floor(starGrid);
         vec2 center=.25+.5*vec2(hash(cell+13.),hash(cell+37.));
-        float star=1.-smoothstep(.055,.18,length(fract(starGrid)-center));
-        float visible=step(.973,hash(cell))*smoothstep(.025,.18,ray.y);
-        color+=vec3(.78,.86,1.)*star*visible*nightClear;
+        float star=1.-smoothstep(.08,.22,length(fract(starGrid)-center));
+        float visible=step(.96,hash(cell))*smoothstep(.008,.065,ray.y);
+        color+=vec3(1.28,1.39,1.58)*star*visible*nightClear;
         float alignment=dot(ray,solar);
         float halo=pow(max(0.,alignment),95.);
 
@@ -35330,7 +35330,7 @@ void main() {
         float mask=smoothstep(threshold,threshold+.095,density)*smoothstep(.06,.24,ray.y);
         float edge=clamp(.58+(density-cloud(p+vec2(.12,.07)))*4.,0.,1.);
         vec3 cloudColor=mix(horizon*.75,vec3(1.25,1.23,1.19),sunlight*edge);
-        gl_FragColor=vec4(mix(color,cloudColor,mask*.93),1.);
+        gl_FragColor=vec4(mix(color,cloudColor,mask*mix(.93,.64,nightClear)),1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }
@@ -35352,8 +35352,8 @@ void main() {
       sunModel.modelViewMatrix.multiplyMatrices(camera.matrixWorldInverse, sunModel.matrixWorld);
     };
     sunModel.position.copy(uniforms.solar.value).multiplyScalar(74);
-    const moonDirection = new Vector3(0.63, 0.48, 0.61).normalize();
-    const moon = new Mesh(new SphereGeometry(1.75, 24, 16), new ShaderMaterial({
+    const moonDirection = new Vector3(0.16, 0.14, -1).normalize();
+    const moon = new Mesh(new SphereGeometry(2.04, 24, 16), new ShaderMaterial({
       depthWrite: false,
       depthTest: false,
       vertexShader: `
@@ -35367,7 +35367,7 @@ void main() {
       varying vec3 surface;
       void main(){
         vec3 n=normalize(surface);
-        float light=smoothstep(-.12,.23,dot(n,normalize(vec3(-.65,.45,-.61))));
+        float light=smoothstep(-.12,.23,dot(n,normalize(vec3(-.55,.25,.80))));
         float marks=.86+.08*sin(n.x*29.+n.y*9.)*cos(n.z*21.-n.y*18.);
         gl_FragColor=vec4(mix(vec3(.075,.095,.14),vec3(1.1,1.16,1.27)*marks,light),1.);
         #include <tonemapping_fragment>
@@ -35382,6 +35382,7 @@ void main() {
     moon.onBeforeRender = (_, scene2, camera) => {
       moon.position.copy(camera.position).addScaledVector(moonDirection, 74);
       moon.updateMatrixWorld();
+      moon.modelViewMatrix.multiplyMatrices(camera.matrixWorldInverse, moon.matrixWorld);
     };
     scene.add(sky, sunModel, moon);
     return (weather, night, dusk) => {
