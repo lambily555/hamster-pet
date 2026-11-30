@@ -35275,6 +35275,73 @@ void main() {
     }
   };
 
+  // src/town-sky.js
+  function createTownSky(scene, sun) {
+    const uniforms = {
+      horizon: { value: new Color(12967150) },
+      zenith: { value: new Color(4492750) },
+      solar: { value: sun.position.clone().normalize() },
+      sunlight: { value: 1 },
+      overcast: { value: 0 }
+    };
+    const material3 = new ShaderMaterial({
+      uniforms,
+      side: BackSide,
+      depthWrite: false,
+      depthTest: false,
+      vertexShader: `
+      varying vec3 direction;
+      void main(){
+        direction=position;
+        gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);
+      }
+    `,
+      fragmentShader: `
+      varying vec3 direction;
+      uniform vec3 horizon,zenith,solar;
+      uniform float sunlight,overcast;
+      float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+      float noise(vec2 p){
+        vec2 i=floor(p), f=fract(p);
+        f=f*f*(3.-2.*f);
+        return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),
+          mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);
+      }
+      float cloud(vec2 p){
+        return .56*noise(p)+.27*noise(p*2.1)+.11*noise(p*4.4)+.06*noise(p*9.);
+      }
+      void main(){
+        vec3 ray=normalize(direction);
+        vec3 color=mix(horizon,zenith,pow(max(0.,ray.y),.55));
+        float alignment=dot(ray,solar);
+        float halo=pow(max(0.,alignment),95.);
+        float disk=smoothstep(.99935,.99962,alignment);
+        color+=sunlight*(halo*vec3(.37,.25,.12)+disk*vec3(3.4,2.8,1.8));
+        vec2 p=ray.xz/max(.13,ray.y)*2.45+vec2(7.3,1.5);
+        float density=cloud(p);
+        float threshold=mix(.53,.38,overcast);
+        float mask=smoothstep(threshold,threshold+.095,density)*smoothstep(.06,.24,ray.y);
+        float edge=clamp(.58+(density-cloud(p+vec2(.12,.07)))*4.,0.,1.);
+        vec3 cloudColor=mix(horizon*.75,vec3(1.25,1.23,1.19),sunlight*edge);
+        gl_FragColor=vec4(mix(color,cloudColor,mask*.93),1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `
+    });
+    const sky = new Mesh(new SphereGeometry(62, 32, 16), material3);
+    sky.frustumCulled = false;
+    sky.renderOrder = -100;
+    scene.add(sky);
+    return (weather, night, dusk) => {
+      const rain = weather === "\u5C0F\u96E8", cloudy = rain || weather === "\u591A\u4E91";
+      uniforms.horizon.value.set(night ? 3360614 : dusk ? 15186855 : rain ? 10926024 : 12967150);
+      uniforms.zenith.value.set(night ? 1516863 : dusk ? 6454703 : rain ? 7834525 : 4492750);
+      uniforms.sunlight.value = night ? 0 : rain ? 0.06 : cloudy ? 0.48 : 1;
+      uniforms.overcast.value = rain ? 1 : cloudy ? 0.47 : 0;
+    };
+  }
+
   // src/town-meadow.js
   function createTownMeadow(scene, roads, buildings) {
     const blocked2 = buildings.map((building) => new Box3().setFromObject(building).expandByScalar(0.32));
@@ -35630,7 +35697,7 @@ void main() {
     gravel: { span: 0.9, roughness: 0.95, relief: 4e-3, contrast: 0.24 },
     stone: { span: 0.65, roughness: 0.84, relief: 4e-3, contrast: 0.17 },
     roof: { span: 0.8, roughness: 0.82, relief: 4e-3, contrast: 0.12 },
-    bark: { span: 0.55, roughness: 0.95, relief: 8e-3, contrast: 0.2 },
+    bark: { span: 0.55, roughness: 0.95, relief: 0.011, contrast: 0.34 },
     foliage: { span: 1, roughness: 0.93, relief: 2e-3, contrast: 0.12 },
     paint: { span: 0.7, roughness: null, relief: 8e-4, contrast: 0.035 },
     metal: { span: 0.45, roughness: null, relief: 3e-4, contrast: 0.025 },
@@ -35656,7 +35723,11 @@ void main() {
       let value = 0.48 * broad + 0.32 * fine + 0.2 * grain;
       if (kind === "grass") value = 0.55 * broad + 0.2 * fine + 0.25 * noise(x2 / 2, y / 8, 128, 32);
       if (kind === "gravel" || kind === "stone") value = 0.45 * fine + 0.35 * grain + 0.2 * broad;
-      if (kind === "bark") value = 0.7 * noise(x2 / 4, y / 64, 64, 4) + 0.3 * grain;
+      if (kind === "bark") {
+        const bend = 3 * Math.sin(y * 0.031 + x2 * 0.044);
+        const ridges = noise((x2 + bend) / 3, y / 72, 85, 4);
+        value = 0.57 * ridges + 0.26 * noise((x2 + bend) / 1.4, y / 25, 183, 10) + 0.17 * grain;
+      }
       if (kind === "wood") {
         const wave = Math.sin(y / 256 * Math.PI * 2) * 2;
         value = 0.65 * noise((x2 + 256 + wave) / 4, y / 64, 64, 4) + 0.25 * noise(x2 / 16, y / 128, 16, 2) + 0.1 * grain;
@@ -39636,9 +39707,9 @@ void main() {
   function createBoundaryTrees() {
     const group = new Group();
     group.name = "\u5916\u56F4\u6811\u6728";
-    const count = 34, trunks = new InstancedMesh(new CylinderGeometry(0.065, 0.11, 0.65, 9), worldMaterial("bark", 8414285), count);
-    const branches = new InstancedMesh(new CylinderGeometry(0.016, 0.035, 1, 7), trunks.material, count * 3);
-    const crownShape = new SphereGeometry(1, 9, 7);
+    const count = 34, trunks = new InstancedMesh(new CylinderGeometry(0.052, 0.13, 0.79, 12, 5), worldMaterial("bark", 8414285), count);
+    const branches = new InstancedMesh(new CylinderGeometry(0.016, 0.035, 1, 7), trunks.material, count * 9);
+    const crownShape = new SphereGeometry(1, 12, 9);
     const vertices = crownShape.attributes.position;
     for (let i2 = 0; i2 < vertices.count; i2++) {
       const x2 = vertices.getX(i2), y = vertices.getY(i2), z = vertices.getZ(i2);
@@ -39649,7 +39720,66 @@ void main() {
     const needles = new InstancedMesh(new ConeGeometry(1, 1, 9, 2), worldMaterial("foliage", 8493686), count * 4);
     let needleIndex = 0, crownIndex = 0, leafIndex = 0;
     const crowns = new InstancedMesh(crownShape, worldMaterial("foliage", 8100704), count * 7);
-    const leaves = new InstancedMesh(new SphereGeometry(1, 5, 3), worldMaterial("foliage", 9414508), count * 42);
+    const leaf = new BufferGeometry();
+    leaf.setAttribute("position", new Float32BufferAttribute([
+      0,
+      0,
+      -1,
+      -0.63,
+      0,
+      -0.32,
+      -0.62,
+      0,
+      0.38,
+      0,
+      0,
+      1,
+      0.62,
+      0,
+      0.38,
+      0.63,
+      0,
+      -0.32,
+      0,
+      0.24,
+      -0.32,
+      0,
+      0.3,
+      0.38
+    ], 3));
+    leaf.setAttribute("uv", new Float32BufferAttribute([0.5, 0, 0, 0.34, 0, 0.69, 0.5, 1, 1, 0.69, 1, 0.34, 0.5, 0.34, 0.5, 0.69], 2));
+    leaf.setAttribute("color", new Float32BufferAttribute([
+      0.6,
+      0.68,
+      0.47,
+      0.61,
+      0.72,
+      0.51,
+      0.66,
+      0.77,
+      0.53,
+      0.77,
+      0.83,
+      0.53,
+      0.72,
+      0.76,
+      0.5,
+      0.7,
+      0.75,
+      0.48,
+      0.9,
+      0.92,
+      0.71,
+      0.93,
+      0.97,
+      0.72
+    ], 3));
+    leaf.setIndex([0, 1, 6, 0, 6, 5, 1, 2, 7, 1, 7, 6, 6, 7, 4, 6, 4, 5, 2, 3, 7, 7, 3, 4]);
+    leaf.computeVertexNormals();
+    const leafMaterial = worldMaterial("foliage", 11124598).clone();
+    leafMaterial.vertexColors = true;
+    leafMaterial.side = DoubleSide;
+    const leaves = new InstancedMesh(leaf, leafMaterial, count * 91);
     const dummy = new Object3D(), up = new Vector3(0, 1, 0), color = new Color();
     const put = (batch, index, x2, y, z, sx, sy, sz, yaw = 0) => {
       dummy.position.set(x2, y, z);
@@ -39660,14 +39790,24 @@ void main() {
     };
     for (let i2 = 0; i2 < count; i2++) {
       const angle = i2 / count * Math.PI * 2, x2 = Math.cos(angle) * 17.1, z = Math.sin(angle) * 17.1, kind = i2 % 5 === 0 ? 2 : i2 % 3 === 0 ? 1 : 0, height = (kind === 2 ? 1.65 : 1.32) + i2 % 5 * 0.1;
-      put(trunks, i2, x2, 0.325 * height, z, 1, height, 1);
+      put(trunks, i2, x2, 0.395 * height, z, 1, height, 1);
       for (let j = 0; j < 3; j++) {
-        const a = angle + j * Math.PI * 2 / 3, start = new Vector3(x2, 0.4 * height, z), end = new Vector3(x2 + Math.cos(a) * 0.2, 0.8 * height, z + Math.sin(a) * 0.2), direction = end.clone().sub(start);
-        dummy.position.copy(start).lerp(end, 0.5);
-        dummy.quaternion.setFromUnitVectors(up, direction.clone().normalize());
-        dummy.scale.set(1, direction.length(), 1);
-        dummy.updateMatrix();
-        branches.setMatrixAt(i2 * 3 + j, dummy.matrix);
+        const a = angle + j * Math.PI * 2 / 3;
+        const trunk = new Vector3(x2, 0.32 * height, z);
+        const fork = new Vector3(x2 + Math.cos(a) * 0.19, 0.66 * height, z + Math.sin(a) * 0.19);
+        for (let twig = 0; twig < 3; twig++) {
+          const heading = a + (twig - 1.5) * 0.62;
+          const length = kind === 2 ? 0.18 : kind === 1 ? 0.23 : 0.33;
+          const start = twig === 0 ? trunk : fork;
+          const end = twig === 0 ? fork : new Vector3(fork.x + Math.cos(heading) * length, (twig === 1 ? 0.88 : 1.01) * height, fork.z + Math.sin(heading) * length);
+          const direction = end.clone().sub(start);
+          const taper = twig === 0 ? 1.22 : 0.69;
+          dummy.position.copy(start).lerp(end, 0.5);
+          dummy.quaternion.setFromUnitVectors(up, direction.clone().normalize());
+          dummy.scale.set(taper, direction.length(), taper);
+          dummy.updateMatrix();
+          branches.setMatrixAt(i2 * 9 + j * 3 + twig, dummy.matrix);
+        }
       }
       if (kind === 2) {
         for (let layer = 0; layer < 4; layer++) {
@@ -39683,12 +39823,13 @@ void main() {
         put(crowns, crownIndex, x2 + Math.cos(a) * r, y * height, z + Math.sin(a) * r, 0.27, (kind === 1 ? 0.32 : 0.2) * height, 0.25, a);
         crowns.setColorAt(crownIndex++, color.setHSL(0.25 + i2 % 3 * 0.012, 0.23, 0.68 + j % 3 * 0.04));
       }
-      for (let j = 0; j < 42; j++) {
+      for (let j = 0; j < 91; j++) {
         const cluster = j % 7, a = cluster * 2.4 + angle, r = cluster === 6 ? 0 : spread, cy = cluster === 6 ? 1.02 : 0.78 + cluster % 2 * 0.13;
-        const phi = j * 2.39996, theta = (Math.floor(j / 7) + 0.5) * Math.PI / 6, normal = new Vector3(Math.sin(theta) * Math.cos(phi), Math.cos(theta), Math.sin(theta) * Math.sin(phi));
+        const phi = j * 2.39996, theta = (Math.floor(j / 7) + 0.5) * Math.PI / 13, normal = new Vector3(Math.sin(theta) * Math.cos(phi), Math.cos(theta), Math.sin(theta) * Math.sin(phi));
         dummy.position.set(x2 + Math.cos(a) * r + normal.x * 0.27, (cy + normal.y * (kind === 1 ? 0.32 : 0.2)) * height, z + Math.sin(a) * r + normal.z * 0.25);
         dummy.quaternion.setFromUnitVectors(up, normal);
-        dummy.scale.set(0.08, 0.014, 0.042);
+        dummy.rotateY(j * 2.39996);
+        dummy.scale.set(0.056 + j % 4 * 0.011, 0.055, 0.092 + j % 5 * 0.012);
         dummy.updateMatrix();
         leaves.setMatrixAt(leafIndex, dummy.matrix);
         leaves.setColorAt(leafIndex++, color.setHSL(0.23 + j % 3 * 0.015, 0.28, 0.65 + j % 4 * 0.04));
@@ -46863,6 +47004,7 @@ void main() {
     sun.shadow.normalBias = 0.012;
     sun.shadow.bias = -15e-5;
     scene.add(sun);
+    const updateSky = createTownSky(scene, sun);
     const pmrem = new PMREMGenerator(renderer), environment = new RoomEnvironment();
     scene.environment = pmrem.fromScene(environment, 0.04).texture;
     scene.environmentIntensity = 0.25;
@@ -49149,6 +49291,7 @@ void main() {
       playerTools.hidden = false;
       playerTools.querySelector("[data-player-enter]").disabled = next.alive === false;
       const night = ["\u591C\u665A", "\u6DF1\u591C"].includes(next.part), dusk = next.part === "\u508D\u665A", lampsOn = night || dusk, sky = new Color(night ? 3360614 : dusk ? 12689833 : next.weather?.name === "\u5C0F\u96E8" ? 10333885 : 12242914);
+      updateSky(next.weather?.name, night, dusk);
       scene.background.copy(sky);
       scene.fog.color.copy(sky);
       ambient.color.set(night ? 11782127 : dusk ? 16769232 : 14478591);

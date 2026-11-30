@@ -9,7 +9,7 @@ const profiles={
  gravel:{span:.9,roughness:.95,relief:.004,contrast:.24},
  stone:{span:.65,roughness:.84,relief:.004,contrast:.17},
  roof:{span:.8,roughness:.82,relief:.004,contrast:.12},
- bark:{span:.55,roughness:.95,relief:.008,contrast:.2},
+ bark:{span:.55,roughness:.95,relief:.011,contrast:.34},
  foliage:{span:1,roughness:.93,relief:.002,contrast:.12},
  paint:{span:.7,roughness:null,relief:.0008,contrast:.035},
  metal:{span:.45,roughness:null,relief:.0003,contrast:.025},
@@ -31,7 +31,7 @@ function maps(kind){
   let value=.48*broad+.32*fine+.2*grain;
   if(kind==='grass')value=.55*broad+.2*fine+.25*noise(x/2,y/8,128,32);
   if(kind==='gravel'||kind==='stone')value=.45*fine+.35*grain+.2*broad;
-  if(kind==='bark')value=.7*noise(x/4,y/64,64,4)+.3*grain;
+  if(kind==='bark'){const bend=3*Math.sin(y*.031+x*.044);const ridges=noise((x+bend)/3,y/72,85,4);value=.57*ridges+.26*noise((x+bend)/1.4,y/25,183,10)+.17*grain;}
   if(kind==='wood'){const wave=Math.sin(y/256*Math.PI*2)*2;value=.65*noise((x+256+wave)/4,y/64,64,4)+.25*noise(x/16,y/128,16,2)+.1*grain}
   if(kind==='fabric')value=.55+(x%4<2?.17:-.17)+(y%4<2?.12:-.12);
   if(kind==='bedding')value=.48+(x%8<4?.14:-.14)+(y%8<4?.1:-.1)+.12*fine;
