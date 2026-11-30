@@ -18,7 +18,7 @@ GitHub 的 **Code → Download ZIP** 是源代码，不是安装包。个人设�
 
 Download a setup or portable EXE from Releases; no developer tools are needed. Source ZIPs require the development setup below. Builds are currently unsigned. Personal saves are local and are not included in downloads.
 
-> Windows v1.6.8 改善森林入口视线、树枝穿模、草甸覆盖和上帝视角，并包含草甸和野花、三种树形、细化叶片和树皮、太阳与白云，以及小镇的远景光雾。新用户使用初始资料和初始小镇。Android/iOS 安装包尚未发布。
+> Windows v1.6.8 改善森林入口视线、树枝穿模、草甸覆盖和上帝视角，并包含草甸和野花、三种树形、细化叶片和树皮、太阳与白云，以及小镇的远景光雾。新用户使用初始资料和初始小镇。Android/iOS 安装包尚未发布。主分支另含草地密铺更新。
 
 ## 当前功能
 

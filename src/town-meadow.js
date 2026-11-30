@@ -1,16 +1,22 @@
 import * as THREE from 'three';
 
 export function createTownMeadow(scene, roads, buildings) {
-  const blocked = buildings.map(building => new THREE.Box3().setFromObject(building).expandByScalar(.32));
+  const step=.19, cells=Math.ceil(36/step);
+  const paths=roads.map(road=>{
+    road.updateWorldMatrix(true,false);
+    const {width,depth}=road.geometry.parameters;
+    return {inverse:road.matrixWorld.clone().invert(),width:width/2+.035,depth:depth/2+.035};
+  });
+  const blocked = buildings.map(building => new THREE.Box3().setFromObject(building).expandByScalar(.08));
   let seed = 81731;
   const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
   const dummy = new THREE.Object3D();
   const color = new THREE.Color();
   const blade = new THREE.BufferGeometry();
   const positions=[], colors=[], indices=[];
-  for(let i=0;i<5;i++){
+  for(let i=0;i<4;i++){
     const angle=i*2.39996;
-    const x=Math.cos(angle)*.075,z=Math.sin(angle)*.075;
+    const x=Math.cos(angle)*.060,z=Math.sin(angle)*.075;
     const width=.011+i*.001, height=.17+i*.018;
     const bend=.042+i*.006, offset=positions.length/3;
     positions.push(x-width,0,z,x+width,0,z,x+width*.57,height*.57,z+.026,
@@ -22,34 +28,32 @@ export function createTownMeadow(scene, roads, buildings) {
   blade.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
   blade.setIndex(indices);
   blade.computeVertexNormals();
-  const grass = new THREE.InstancedMesh(blade,new THREE.MeshLambertMaterial({side:THREE.DoubleSide,vertexColors:true}),13000);
-  const blooms = new THREE.InstancedMesh(new THREE.SphereGeometry(1,5,3),new THREE.MeshLambertMaterial(),85);
-  const greens = [0x789e49,0x83a44b,0x759845,0x8eaa50,0x719343];
+  const grass = new THREE.InstancedMesh(blade,new THREE.MeshLambertMaterial({side:THREE.DoubleSide,vertexColors:true}),cells*cells);
+  const blooms = new THREE.InstancedMesh(new THREE.SphereGeometry(1,5,3),new THREE.MeshLambertMaterial(),420);
+  const greens = [0x86aa50,0x8bab53,0x83a64f,0x8eaf55,0x81a44d];
   const flowers = [0xffc5d5,0xfff1cf,0xe69ac2,0xeac35f];
   const point = new THREE.Vector3();
   let blades = 0, blossoms = 0;
-  for (let i=0;i<59000 && blades<grass.count;i++) {
-    const x=(random()-.5)*36,z=(random()-.5)*36;
+  for(let i=0;i<cells*cells;i++){
+    const x=(i%cells+.14+random()*.72)*step-18;
+    const z=(Math.floor(i/cells)+.14+random()*.72)*step-18;
     if(x*x+z*z>17.75**2)continue;
     if(blocked.some(box=>x>box.min.x&&x<box.max.x&&z>box.min.z&&z<box.max.z))continue;
-    if(roads.some(road=>{
-      point.set(x,road.position.y,z);
-      road.worldToLocal(point);
-      return Math.abs(point.x)<road.geometry.parameters.width/2+.16 &&
-        Math.abs(point.z)<road.geometry.parameters.depth/2+.16;
+    if(paths.some(path=>{
+      point.set(x,0,z).applyMatrix4(path.inverse);
+      return Math.abs(point.x)<path.width && Math.abs(point.z)<path.depth;
     }))continue;
     const patch=.5+.5*Math.sin(x*.43+Math.sin(z*.34))*Math.cos(z*.39);
-    if(random()>.48+patch*.46)continue;
-    const height=.54+patch*.46+random()*.20;
+    const height=.59+patch*.31+random()*.19;
     dummy.position.set(x,-.026,z);
-    dummy.scale.set(.55+random()*.6,height,.6);
+    dummy.scale.set(.85+random()*.32,height,.90);
     dummy.rotation.set(0,random()*Math.PI*2,0);
     dummy.updateMatrix();
     grass.setMatrixAt(blades,dummy.matrix);
     grass.setColorAt(blades++,color.set(greens[Math.floor(random()*greens.length)]));
-    if(blossoms<blooms.count && patch>.82 && random()<.027){
-      dummy.position.y=height*.25;
-      dummy.scale.set(.030,.016,.031);
+    if(blossoms<blooms.count && random()<.009+patch*.010){
+      dummy.position.y=height*.205;
+      dummy.scale.set(.023,.012,.024);
       dummy.updateMatrix();
       blooms.setMatrixAt(blossoms,dummy.matrix);
       blooms.setColorAt(blossoms++,color.set(flowers[Math.floor(random()*flowers.length)]));

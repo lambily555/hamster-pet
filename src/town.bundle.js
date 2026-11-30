@@ -35344,16 +35344,22 @@ void main() {
 
   // src/town-meadow.js
   function createTownMeadow(scene, roads, buildings) {
-    const blocked2 = buildings.map((building) => new Box3().setFromObject(building).expandByScalar(0.32));
+    const step = 0.19, cells = Math.ceil(36 / step);
+    const paths = roads.map((road) => {
+      road.updateWorldMatrix(true, false);
+      const { width, depth } = road.geometry.parameters;
+      return { inverse: road.matrixWorld.clone().invert(), width: width / 2 + 0.035, depth: depth / 2 + 0.035 };
+    });
+    const blocked2 = buildings.map((building) => new Box3().setFromObject(building).expandByScalar(0.08));
     let seed = 81731;
     const random = () => (seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296;
     const dummy = new Object3D();
     const color = new Color();
     const blade = new BufferGeometry();
     const positions = [], colors2 = [], indices = [];
-    for (let i2 = 0; i2 < 5; i2++) {
+    for (let i2 = 0; i2 < 4; i2++) {
       const angle = i2 * 2.39996;
-      const x2 = Math.cos(angle) * 0.075, z = Math.sin(angle) * 0.075;
+      const x2 = Math.cos(angle) * 0.06, z = Math.sin(angle) * 0.075;
       const width = 0.011 + i2 * 1e-3, height = 0.17 + i2 * 0.018;
       const bend = 0.042 + i2 * 6e-3, offset = positions.length / 3;
       positions.push(
@@ -35380,33 +35386,32 @@ void main() {
     blade.setAttribute("color", new Float32BufferAttribute(colors2, 3));
     blade.setIndex(indices);
     blade.computeVertexNormals();
-    const grass = new InstancedMesh(blade, new MeshLambertMaterial({ side: DoubleSide, vertexColors: true }), 13e3);
-    const blooms = new InstancedMesh(new SphereGeometry(1, 5, 3), new MeshLambertMaterial(), 85);
-    const greens = [7904841, 8627275, 7706693, 9349712, 7443267];
+    const grass = new InstancedMesh(blade, new MeshLambertMaterial({ side: DoubleSide, vertexColors: true }), cells * cells);
+    const blooms = new InstancedMesh(new SphereGeometry(1, 5, 3), new MeshLambertMaterial(), 420);
+    const greens = [8825424, 9153363, 8627791, 9350997, 8496205];
     const flowers = [16762325, 16773583, 15112898, 15385439];
     const point2 = new Vector3();
     let blades = 0, blossoms = 0;
-    for (let i2 = 0; i2 < 59e3 && blades < grass.count; i2++) {
-      const x2 = (random() - 0.5) * 36, z = (random() - 0.5) * 36;
+    for (let i2 = 0; i2 < cells * cells; i2++) {
+      const x2 = (i2 % cells + 0.14 + random() * 0.72) * step - 18;
+      const z = (Math.floor(i2 / cells) + 0.14 + random() * 0.72) * step - 18;
       if (x2 * x2 + z * z > 17.75 ** 2) continue;
       if (blocked2.some((box3) => x2 > box3.min.x && x2 < box3.max.x && z > box3.min.z && z < box3.max.z)) continue;
-      if (roads.some((road) => {
-        point2.set(x2, road.position.y, z);
-        road.worldToLocal(point2);
-        return Math.abs(point2.x) < road.geometry.parameters.width / 2 + 0.16 && Math.abs(point2.z) < road.geometry.parameters.depth / 2 + 0.16;
+      if (paths.some((path) => {
+        point2.set(x2, 0, z).applyMatrix4(path.inverse);
+        return Math.abs(point2.x) < path.width && Math.abs(point2.z) < path.depth;
       })) continue;
       const patch = 0.5 + 0.5 * Math.sin(x2 * 0.43 + Math.sin(z * 0.34)) * Math.cos(z * 0.39);
-      if (random() > 0.48 + patch * 0.46) continue;
-      const height = 0.54 + patch * 0.46 + random() * 0.2;
+      const height = 0.59 + patch * 0.31 + random() * 0.19;
       dummy.position.set(x2, -0.026, z);
-      dummy.scale.set(0.55 + random() * 0.6, height, 0.6);
+      dummy.scale.set(0.85 + random() * 0.32, height, 0.9);
       dummy.rotation.set(0, random() * Math.PI * 2, 0);
       dummy.updateMatrix();
       grass.setMatrixAt(blades, dummy.matrix);
       grass.setColorAt(blades++, color.set(greens[Math.floor(random() * greens.length)]));
-      if (blossoms < blooms.count && patch > 0.82 && random() < 0.027) {
-        dummy.position.y = height * 0.25;
-        dummy.scale.set(0.03, 0.016, 0.031);
+      if (blossoms < blooms.count && random() < 9e-3 + patch * 0.01) {
+        dummy.position.y = height * 0.205;
+        dummy.scale.set(0.023, 0.012, 0.024);
         dummy.updateMatrix();
         blooms.setMatrixAt(blossoms, dummy.matrix);
         blooms.setColorAt(blossoms++, color.set(flowers[Math.floor(random() * flowers.length)]));
