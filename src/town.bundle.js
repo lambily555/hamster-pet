@@ -35344,13 +35344,25 @@ void main() {
 
   // src/town-meadow.js
   function createTownMeadow(scene, roads, buildings) {
-    const step = 0.145, cells = Math.ceil(36 / step);
+    const step = 0.112, cells = Math.ceil(36 / step);
     const paths = roads.map((road) => {
       road.updateWorldMatrix(true, false);
       const { width, depth } = road.geometry.parameters;
       return { inverse: road.matrixWorld.clone().invert(), width: width / 2 + 0.035, depth: depth / 2 + 0.035 };
     });
-    const blocked2 = buildings.map((building) => new Box3().setFromObject(building).expandByScalar(0.08));
+    const blocked2 = buildings.map((building) => {
+      const floor = building.userData.meadowFloor;
+      if (!floor) {
+        const box3 = new Box3().setFromObject(building).expandByScalar(0.05);
+        return (x2, z) => x2 > box3.min.x && x2 < box3.max.x && z > box3.min.z && z < box3.max.z;
+      }
+      floor.updateWorldMatrix(true, false);
+      const inverse = floor.matrixWorld.clone().invert(), local = new Vector3();
+      return (x2, z) => {
+        local.set(x2, 0, z).applyMatrix4(inverse);
+        return local.x * local.x + local.z * local.z < 1.015;
+      };
+    });
     let seed = 81731;
     const random = () => (seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296;
     const dummy = new Object3D();
@@ -35360,7 +35372,7 @@ void main() {
     for (let i2 = 0; i2 < 5; i2++) {
       const angle = i2 * 2.39996;
       const x2 = Math.cos(angle) * 0.069, z = Math.sin(angle) * 0.075;
-      const width = 0.01 + i2 * 9e-4, height = 0.19 + i2 * 0.017;
+      const width = 0.01 + i2 * 9e-4, height = 0.245 + i2 * 0.02;
       const bend = 0.051 + i2 * 6e-3, offset = positions.length / 3;
       positions.push(
         x2 - width,
@@ -35379,7 +35391,7 @@ void main() {
         height,
         z + 0.052
       );
-      colors2.push(0.7, 0.76, 0.61, 0.7, 0.76, 0.61, 0.84, 0.89, 0.72, 0.84, 0.89, 0.72, 1, 1, 0.88);
+      colors2.push(0.81, 0.85, 0.69, 0.81, 0.85, 0.69, 0.91, 0.94, 0.79, 0.91, 0.94, 0.79, 1, 1, 0.91);
       indices.push(offset, offset + 1, offset + 2, offset, offset + 2, offset + 3, offset + 3, offset + 2, offset + 4);
     }
     blade.setAttribute("position", new Float32BufferAttribute(positions, 3));
@@ -35396,13 +35408,13 @@ void main() {
       const x2 = (i2 % cells + 0.14 + random() * 0.72) * step - 18;
       const z = (Math.floor(i2 / cells) + 0.14 + random() * 0.72) * step - 18;
       if (x2 * x2 + z * z > 17.75 ** 2) continue;
-      if (blocked2.some((box3) => x2 > box3.min.x && x2 < box3.max.x && z > box3.min.z && z < box3.max.z)) continue;
+      if (blocked2.some((contains) => contains(x2, z))) continue;
       if (paths.some((path) => {
         point2.set(x2, 0, z).applyMatrix4(path.inverse);
         return Math.abs(point2.x) < path.width && Math.abs(point2.z) < path.depth;
       })) continue;
       const patch = 0.5 + 0.5 * Math.sin(x2 * 0.43 + Math.sin(z * 0.34)) * Math.cos(z * 0.39);
-      const height = 0.59 + patch * 0.31 + random() * 0.19;
+      const height = 0.72 + patch * 0.28 + random() * 0.2;
       dummy.position.set(x2, -0.026, z);
       dummy.scale.set(0.85 + random() * 0.32, height, 0.9);
       dummy.rotation.set(0, random() * Math.PI * 2, 0);
@@ -35410,7 +35422,7 @@ void main() {
       grass.setMatrixAt(blades, dummy.matrix);
       grass.setColorAt(blades++, color.set(greens[Math.floor(random() * greens.length)]));
       if (blossoms < blooms.count && random() < 9e-3 + patch * 0.01) {
-        dummy.position.y = height * 0.205;
+        dummy.position.y = height * 0.275;
         dummy.scale.set(0.023, 0.012, 0.024);
         dummy.updateMatrix();
         blooms.setMatrixAt(blossoms, dummy.matrix);
@@ -42832,6 +42844,7 @@ void main() {
     floor.scale.set(3.15 * Math.SQRT2, 1, 1.8 * Math.SQRT2);
     floor.position.y = 0.02;
     floor.receiveShadow = true;
+    group.userData.meadowFloor = floor;
     group.add(floor);
     for (let row = -7; row <= 7; row++) for (let col = -12; col <= 12; col++) {
       const x2 = col * 0.36 + row % 2 * 0.16, z = row * 0.35;
