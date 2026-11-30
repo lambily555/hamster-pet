@@ -35350,49 +35350,43 @@ void main() {
     const dummy = new Object3D();
     const color = new Color();
     const blade = new BufferGeometry();
-    blade.setAttribute("position", new Float32BufferAttribute([
-      -0.021,
-      0,
-      0,
-      0.021,
-      0,
-      0,
-      0.012,
-      0.17,
-      0.03,
-      -0.012,
-      0.17,
-      0.03,
-      0.066,
-      0.26,
-      0.09
-    ], 3));
-    blade.setIndex([0, 1, 2, 0, 2, 3, 3, 2, 4]);
-    blade.setAttribute("color", new Float32BufferAttribute([
-      0.42,
-      0.52,
-      0.32,
-      0.42,
-      0.52,
-      0.32,
-      0.76,
-      0.85,
-      0.53,
-      0.76,
-      0.85,
-      0.53,
-      1,
-      1,
-      0.76
-    ], 3));
+    const positions = [], colors2 = [], indices = [];
+    for (let i2 = 0; i2 < 5; i2++) {
+      const angle = i2 * 2.39996;
+      const x2 = Math.cos(angle) * 0.075, z = Math.sin(angle) * 0.075;
+      const width = 0.011 + i2 * 1e-3, height = 0.17 + i2 * 0.018;
+      const bend = 0.042 + i2 * 6e-3, offset = positions.length / 3;
+      positions.push(
+        x2 - width,
+        0,
+        z,
+        x2 + width,
+        0,
+        z,
+        x2 + width * 0.57,
+        height * 0.57,
+        z + 0.026,
+        x2 - width * 0.6,
+        height * 0.57,
+        z + 0.026,
+        x2 + bend,
+        height,
+        z + 0.052
+      );
+      colors2.push(0.7, 0.76, 0.61, 0.7, 0.76, 0.61, 0.84, 0.89, 0.72, 0.84, 0.89, 0.72, 1, 1, 0.88);
+      indices.push(offset, offset + 1, offset + 2, offset, offset + 2, offset + 3, offset + 3, offset + 2, offset + 4);
+    }
+    blade.setAttribute("position", new Float32BufferAttribute(positions, 3));
+    blade.setAttribute("color", new Float32BufferAttribute(colors2, 3));
+    blade.setIndex(indices);
     blade.computeVertexNormals();
-    const grass = new InstancedMesh(blade, new MeshLambertMaterial({ side: DoubleSide, vertexColors: true }), 10500);
+    const grass = new InstancedMesh(blade, new MeshLambertMaterial({ side: DoubleSide, vertexColors: true }), 13e3);
     const blooms = new InstancedMesh(new SphereGeometry(1, 5, 3), new MeshLambertMaterial(), 85);
     const greens = [7904841, 8627275, 7706693, 9349712, 7443267];
     const flowers = [16762325, 16773583, 15112898, 15385439];
     const point2 = new Vector3();
     let blades = 0, blossoms = 0;
-    for (let i2 = 0; i2 < 44e3 && blades < grass.count; i2++) {
+    for (let i2 = 0; i2 < 59e3 && blades < grass.count; i2++) {
       const x2 = (random() - 0.5) * 36, z = (random() - 0.5) * 36;
       if (x2 * x2 + z * z > 17.75 ** 2) continue;
       if (blocked2.some((box3) => x2 > box3.min.x && x2 < box3.max.x && z > box3.min.z && z < box3.max.z)) continue;
@@ -35402,8 +35396,8 @@ void main() {
         return Math.abs(point2.x) < road.geometry.parameters.width / 2 + 0.16 && Math.abs(point2.z) < road.geometry.parameters.depth / 2 + 0.16;
       })) continue;
       const patch = 0.5 + 0.5 * Math.sin(x2 * 0.43 + Math.sin(z * 0.34)) * Math.cos(z * 0.39);
-      if (random() > 0.12 + patch * 0.82) continue;
-      const height = 0.3 + patch * 0.43 + random() * 0.18;
+      if (random() > 0.48 + patch * 0.46) continue;
+      const height = 0.54 + patch * 0.46 + random() * 0.2;
       dummy.position.set(x2, -0.026, z);
       dummy.scale.set(0.55 + random() * 0.6, height, 0.6);
       dummy.rotation.set(0, random() * Math.PI * 2, 0);
@@ -35428,16 +35422,19 @@ void main() {
     base.position.y = -0.69;
     scene.add(base);
     const hills = new InstancedMesh(new SphereGeometry(1, 20, 10), new MeshLambertMaterial(), 32);
-    for (let i2 = 0; i2 < hills.count; i2++) {
+    let hillIndex = 0;
+    for (let i2 = 0; i2 < 32; i2++) {
       const ring = i2 < 16 ? 0 : 1, angle = i2 % 16 / 16 * Math.PI * 2 + ring * 0.17;
+      if (Math.sin(angle) < -0.66) continue;
       const radius = 49 + ring * 27 + random() * 8;
       dummy.position.set(Math.cos(angle) * radius, -3, Math.sin(angle) * radius);
       dummy.scale.set(17 + random() * 9, 6 + ring * 3 + random() * 6, 14 + random() * 11);
       dummy.rotation.set(0, -angle, 0);
       dummy.updateMatrix();
-      hills.setMatrixAt(i2, dummy.matrix);
-      hills.setColorAt(i2, color.set(ring ? 6982305 : 7575411).multiplyScalar(0.8 + random() * 0.27));
+      hills.setMatrixAt(hillIndex, dummy.matrix);
+      hills.setColorAt(hillIndex++, color.set(ring ? 6982305 : 7575411).multiplyScalar(0.8 + random() * 0.27));
     }
+    hills.count = hillIndex;
     scene.add(hills);
   }
 
@@ -39718,7 +39715,7 @@ void main() {
     }
     crownShape.computeVertexNormals();
     const needles = new InstancedMesh(new ConeGeometry(1, 1, 9, 2), worldMaterial("foliage", 8493686), count * 4);
-    let needleIndex = 0, crownIndex = 0, leafIndex = 0;
+    let needleIndex = 0, crownIndex = 0, leafIndex = 0, branchIndex = 0;
     const crowns = new InstancedMesh(crownShape, worldMaterial("foliage", 8100704), count * 7);
     const leaf = new BufferGeometry();
     leaf.setAttribute("position", new Float32BufferAttribute([
@@ -39789,24 +39786,24 @@ void main() {
       batch.setMatrixAt(index, dummy.matrix);
     };
     for (let i2 = 0; i2 < count; i2++) {
-      const angle = i2 / count * Math.PI * 2, x2 = Math.cos(angle) * 17.1, z = Math.sin(angle) * 17.1, kind = i2 % 5 === 0 ? 2 : i2 % 3 === 0 ? 1 : 0, height = (kind === 2 ? 1.65 : 1.32) + i2 % 5 * 0.1;
+      const angle = (i2 + 2.3 + 4 * i2 / count) / (count + 4) * Math.PI * 2 + Math.PI * 1.5, x2 = Math.cos(angle) * 17.1, z = Math.sin(angle) * 17.1, kind = i2 % 5 === 0 ? 2 : i2 % 3 === 0 ? 1 : 0, height = (kind === 2 ? 1.65 : 1.32) + i2 % 5 * 0.1;
       put(trunks, i2, x2, 0.395 * height, z, 1, height, 1);
-      for (let j = 0; j < 3; j++) {
+      if (kind !== 2) for (let j = 0; j < 3; j++) {
         const a = angle + j * Math.PI * 2 / 3;
         const trunk = new Vector3(x2, 0.32 * height, z);
         const fork = new Vector3(x2 + Math.cos(a) * 0.19, 0.66 * height, z + Math.sin(a) * 0.19);
         for (let twig = 0; twig < 3; twig++) {
           const heading = a + (twig - 1.5) * 0.62;
-          const length = kind === 2 ? 0.18 : kind === 1 ? 0.23 : 0.33;
+          const length = kind === 1 ? 0.04 : 0.072;
           const start = twig === 0 ? trunk : fork;
-          const end = twig === 0 ? fork : new Vector3(fork.x + Math.cos(heading) * length, (twig === 1 ? 0.88 : 1.01) * height, fork.z + Math.sin(heading) * length);
+          const end = twig === 0 ? fork : new Vector3(fork.x + Math.cos(heading) * length, (twig === 1 ? 0.76 : 0.81) * height, fork.z + Math.sin(heading) * length);
           const direction = end.clone().sub(start);
           const taper = twig === 0 ? 1.22 : 0.69;
           dummy.position.copy(start).lerp(end, 0.5);
           dummy.quaternion.setFromUnitVectors(up, direction.clone().normalize());
           dummy.scale.set(taper, direction.length(), taper);
           dummy.updateMatrix();
-          branches.setMatrixAt(i2 * 9 + j * 3 + twig, dummy.matrix);
+          branches.setMatrixAt(branchIndex++, dummy.matrix);
         }
       }
       if (kind === 2) {
@@ -39835,6 +39832,7 @@ void main() {
         leaves.setColorAt(leafIndex++, color.setHSL(0.23 + j % 3 * 0.015, 0.28, 0.65 + j % 4 * 0.04));
       }
     }
+    branches.count = branchIndex;
     crowns.count = crownIndex;
     leaves.count = leafIndex;
     needles.count = needleIndex;
@@ -47183,7 +47181,7 @@ void main() {
     const forestTrail = new Mesh(new BoxGeometry(2.4, 0.06, 12), worldMaterial("gravel", 14271643));
     forestTrail.position.set(0, -0.65, -25);
     scene.add(forestTrail);
-    const futureRegions = [["\u5976\u519C\u9547", -27, 0, Math.PI / 2], ["\u77E5\u8BC6\u68EE\u6797", 0, -25, 0], ["\u672A\u77E5\u533A\u57DF", 27, 0, -Math.PI / 2]].map(([name, x2, z, rotation]) => {
+    const futureRegions = [["\u5976\u519C\u9547", -27, 0, Math.PI / 2], ["\u77E5\u8BC6\u68EE\u6797", -7.5, -25, 0], ["\u672A\u77E5\u533A\u57DF", 27, 0, -Math.PI / 2]].map(([name, x2, z, rotation]) => {
       const canvas2 = document.createElement("canvas");
       canvas2.width = 1024;
       canvas2.height = 256;
@@ -48964,7 +48962,7 @@ void main() {
         target.copy(drag.target).addScaledVector(right, -dx * distance3 * 15e-4).addScaledVector(forward, dy * distance3 * 15e-4);
       } else {
         yaw = drag.yaw - dx * 8e-3;
-        pitch = Math.max(0.34, Math.min(1.18, drag.pitch + dy * 6e-3));
+        pitch = Math.max(0.015, Math.min(1.48, drag.pitch + dy * 6e-3));
       }
       positionCamera();
     });
@@ -49415,6 +49413,8 @@ void main() {
         }
       } else {
         drag = null;
+        yaw -= dx * 6e-3;
+        pitch = Math.max(0.015, Math.min(1.48, pitch + dy * 5e-3));
         distance3 = Math.max(activePlace ? 5 : 14, Math.min(activePlace ? 20 : 120, distance3 + zoom));
         positionCamera();
       }

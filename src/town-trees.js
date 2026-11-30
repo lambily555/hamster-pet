@@ -15,7 +15,7 @@ export function createBoundaryTrees(){
  }
  crownShape.computeVertexNormals();
  const needles=new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,9,2),worldMaterial('foliage',0x819a76),count*4);
- let needleIndex=0,crownIndex=0,leafIndex=0;
+ let needleIndex=0,crownIndex=0,leafIndex=0,branchIndex=0;
  const crowns=new THREE.InstancedMesh(crownShape,worldMaterial('foliage',0x7b9b60),count*7);
  const leaf=new THREE.BufferGeometry();
  leaf.setAttribute('position',new THREE.Float32BufferAttribute([
@@ -36,24 +36,24 @@ export function createBoundaryTrees(){
  const dummy=new THREE.Object3D(),up=new THREE.Vector3(0,1,0),color=new THREE.Color();
  const put=(batch,index,x,y,z,sx,sy,sz,yaw=0)=>{dummy.position.set(x,y,z);dummy.rotation.set(0,yaw,0);dummy.scale.set(sx,sy,sz);dummy.updateMatrix();batch.setMatrixAt(index,dummy.matrix)};
  for(let i=0;i<count;i++){
-  const angle=i/count*Math.PI*2,x=Math.cos(angle)*17.1,z=Math.sin(angle)*17.1,kind=i%5===0?2:i%3===0?1:0,height=(kind===2?1.65:1.32)+(i%5)*.10;
+  const angle=(i+2.3+4*i/count)/(count+4)*Math.PI*2+Math.PI*1.5,x=Math.cos(angle)*17.1,z=Math.sin(angle)*17.1,kind=i%5===0?2:i%3===0?1:0,height=(kind===2?1.65:1.32)+(i%5)*.10;
   put(trunks,i,x,.395*height,z,1,height,1);
-  for(let j=0;j<3;j++){
+  if(kind!==2)for(let j=0;j<3;j++){
    const a=angle+j*Math.PI*2/3;
    const trunk=new THREE.Vector3(x,.32*height,z);
    const fork=new THREE.Vector3(x+Math.cos(a)*.19,.66*height,z+Math.sin(a)*.19);
    for(let twig=0;twig<3;twig++){
     const heading=a+(twig-1.5)*.62;
-    const length=kind===2?.18:kind===1?.23:.33;
+    const length=kind===1?.04:.072;
     const start=twig===0?trunk:fork;
-    const end=twig===0?fork:new THREE.Vector3(fork.x+Math.cos(heading)*length,(twig===1?.88:1.01)*height,fork.z+Math.sin(heading)*length);
+    const end=twig===0?fork:new THREE.Vector3(fork.x+Math.cos(heading)*length,(twig===1?.76:.81)*height,fork.z+Math.sin(heading)*length);
     const direction=end.clone().sub(start);
     const taper=twig===0?1.22:.69;
     dummy.position.copy(start).lerp(end,.5);
     dummy.quaternion.setFromUnitVectors(up,direction.clone().normalize());
     dummy.scale.set(taper,direction.length(),taper);
     dummy.updateMatrix();
-    branches.setMatrixAt(i*9+j*3+twig,dummy.matrix);
+    branches.setMatrixAt(branchIndex++,dummy.matrix);
    }
   }
   if(kind===2){
@@ -77,7 +77,7 @@ export function createBoundaryTrees(){
    leaves.setColorAt(leafIndex++,color.setHSL(.23+(j%3)*.015,.28,.65+(j%4)*.04));
   }
  }
- crowns.count=crownIndex;leaves.count=leafIndex;needles.count=needleIndex;
+ branches.count=branchIndex;crowns.count=crownIndex;leaves.count=leafIndex;needles.count=needleIndex;
  for(const mesh of [trunks,branches,crowns,leaves,needles]){mesh.receiveShadow=true;mesh.castShadow=mesh!==leaves;mesh.computeBoundingSphere();group.add(mesh)}
  group.userData.treeCount=count;return group;
 }
