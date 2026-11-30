@@ -119,7 +119,7 @@ NPC日常动态也会按活动地点配小镇实景图；图片按需生成并�
 
 
 ## 便携版创建桌面快捷方式
-将 Release 中的 create-desktop-shortcut.cmd 与 hamster-pet-portable-1.6.20.exe 放在同一文件夹后，双击 create-desktop-shortcut.cmd。脚本只创建当前用户的桌面快捷方式，不启动程序；已有同名快捷方式时会提示，不会覆盖。请先把便携程序放到固定位置，移动文件夹后需删除旧快捷方式再重新创建。便携版是 Windows 免安装版，不是手机版。
+将 Release 中的 create-desktop-shortcut.cmd 与 hamster-pet-portable-1.6.21.exe 放在同一文件夹后，双击 create-desktop-shortcut.cmd。脚本只创建当前用户的桌面快捷方式，不启动程序；已有同名快捷方式时会提示，不会覆盖。请先把便携程序放到固定位置，移动文件夹后需删除旧快捷方式再重新创建。便携版是 Windows 免安装版，不是手机版。
 
 
 ## 知识森林 / Forest of Knowledge
@@ -146,3 +146,5 @@ Sources: [Mint](https://mint.gg/free-3d-models/pet-hamster), [hamster by Hariide
 从 v1.6.14 开始，Windows 安装版和可写目录中的便携版会后台检查 GitHub 正式发行并验证下载文件。应用面板关闭、系统空闲三分钟后，应用自动更新并重新打开。旧版本需手动安装一次 v1.6.14。
 
 小镇草地会随主鼠脚步轻微向外压弯，沿行进方向拖动，离开后回弹。
+
+从 v1.6.21 起，单文件便携版每次启动使用独立的临时目录，避免重复打开时清除正在运行的素材。

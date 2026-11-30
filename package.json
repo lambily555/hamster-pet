@@ -1,6 +1,6 @@
 {
   "name": "momo-desktop-pet",
-  "version": "1.6.20",
+  "version": "1.6.21",
   "private": true,
   "description": "A tiny privacy-friendly hamster desktop companion",
   "main": "src/main.js",
@@ -39,6 +39,7 @@
       ]
     },
     "portable": {
+      "unpackDirName": true,
       "artifactName": "hamster-pet-portable-${version}.exe"
     },
     "nsis": {
