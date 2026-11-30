@@ -18,7 +18,7 @@ GitHub 的 **Code → Download ZIP** 是源代码，不是安装包。个人设�
 
 Download a setup or portable EXE from Releases; no developer tools are needed. Source ZIPs require the development setup below. Builds are currently unsigned. Personal saves are local and are not included in downloads.
 
-> Windows v1.6.6 包含知识森林雕像、第一视角、向导对话及跳跃更新，以及两款居民模型和多种毛色。新用户使用初始资料和初始小镇。Android/iOS 安装包尚未发布。
+> Windows v1.6.6 包含知识森林雕像、第一视角、向导对话及跳跃更新，以及两款居民模型和多种毛色。新用户使用初始资料和初始小镇。Android/iOS 安装包尚未发布。当前主分支另含小镇草甸、野花及远景光雾更新。
 
 ## 当前功能
 

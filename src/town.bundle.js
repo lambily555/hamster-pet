@@ -35275,6 +35275,105 @@ void main() {
     }
   };
 
+  // src/town-meadow.js
+  function createTownMeadow(scene, roads, buildings) {
+    const blocked2 = buildings.map((building) => new Box3().setFromObject(building).expandByScalar(0.32));
+    let seed = 81731;
+    const random = () => (seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296;
+    const dummy = new Object3D();
+    const color = new Color();
+    const blade = new BufferGeometry();
+    blade.setAttribute("position", new Float32BufferAttribute([
+      -0.055,
+      0,
+      0,
+      0.055,
+      0,
+      0,
+      0.033,
+      0.19,
+      0.03,
+      -0.035,
+      0.19,
+      0.03,
+      0.044,
+      0.34,
+      0.095
+    ], 3));
+    blade.setIndex([0, 1, 2, 0, 2, 3, 3, 2, 4]);
+    blade.setAttribute("color", new Float32BufferAttribute([
+      0.42,
+      0.52,
+      0.32,
+      0.42,
+      0.52,
+      0.32,
+      0.76,
+      0.85,
+      0.53,
+      0.76,
+      0.85,
+      0.53,
+      1,
+      1,
+      0.76
+    ], 3));
+    blade.computeVertexNormals();
+    const grass = new InstancedMesh(blade, new MeshLambertMaterial({ side: DoubleSide, vertexColors: true }), 8600);
+    const blooms = new InstancedMesh(new SphereGeometry(1, 5, 3), new MeshLambertMaterial(), 420);
+    const greens = [8302138, 10077261, 6460730, 11846996, 5539384];
+    const flowers = [16762325, 16773583, 15112898, 15385439];
+    const point2 = new Vector3();
+    let blades = 0, blossoms = 0;
+    for (let i2 = 0; i2 < 44e3 && blades < grass.count; i2++) {
+      const x2 = (random() - 0.5) * 36, z = (random() - 0.5) * 36;
+      if (x2 * x2 + z * z > 17.75 ** 2) continue;
+      if (blocked2.some((box3) => x2 > box3.min.x && x2 < box3.max.x && z > box3.min.z && z < box3.max.z)) continue;
+      if (roads.some((road) => {
+        point2.set(x2, road.position.y, z);
+        road.worldToLocal(point2);
+        return Math.abs(point2.x) < road.geometry.parameters.width / 2 + 0.16 && Math.abs(point2.z) < road.geometry.parameters.depth / 2 + 0.16;
+      })) continue;
+      const patch = 0.5 + 0.5 * Math.sin(x2 * 1.37 + Math.sin(z * 0.87)) * Math.cos(z * 1.01);
+      if (random() > 0.27 + patch * 0.65) continue;
+      const height = 0.38 + random() * 0.62;
+      dummy.position.set(x2, -0.026, z);
+      dummy.scale.set(0.55 + random() * 0.6, height, 0.6);
+      dummy.rotation.set(0, random() * Math.PI * 2, 0);
+      dummy.updateMatrix();
+      grass.setMatrixAt(blades, dummy.matrix);
+      grass.setColorAt(blades++, color.set(greens[Math.floor(random() * greens.length)]));
+      if (blossoms < blooms.count && patch > 0.43 && random() < 0.067) {
+        dummy.position.y = height * 0.31;
+        dummy.scale.set(0.045, 0.024, 0.047);
+        dummy.updateMatrix();
+        blooms.setMatrixAt(blossoms, dummy.matrix);
+        blooms.setColorAt(blossoms++, color.set(flowers[Math.floor(random() * flowers.length)]));
+      }
+    }
+    grass.count = blades;
+    blooms.count = blossoms;
+    grass.receiveShadow = true;
+    blooms.receiveShadow = true;
+    scene.add(grass, blooms);
+    const base = new Mesh(new CircleGeometry(123, 72), new MeshLambertMaterial({ color: 8035173 }));
+    base.rotation.x = -Math.PI / 2;
+    base.position.y = -0.69;
+    scene.add(base);
+    const hills = new InstancedMesh(new SphereGeometry(1, 20, 10), new MeshLambertMaterial(), 32);
+    for (let i2 = 0; i2 < hills.count; i2++) {
+      const ring = i2 < 16 ? 0 : 1, angle = i2 % 16 / 16 * Math.PI * 2 + ring * 0.17;
+      const radius = 49 + ring * 27 + random() * 8;
+      dummy.position.set(Math.cos(angle) * radius, -3, Math.sin(angle) * radius);
+      dummy.scale.set(17 + random() * 9, 6 + ring * 3 + random() * 6, 14 + random() * 11);
+      dummy.rotation.set(0, -angle, 0);
+      dummy.updateMatrix();
+      hills.setMatrixAt(i2, dummy.matrix);
+      hills.setColorAt(i2, color.set(ring ? 6982305 : 7575411).multiplyScalar(0.8 + random() * 0.27));
+    }
+    scene.add(hills);
+  }
+
   // node_modules/.pnpm/three@0.185.1/node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
   function mergeGeometries(geometries, useGroups = false) {
     const isIndexed = geometries[0].index !== null;
@@ -46719,8 +46818,8 @@ void main() {
     const host = document.querySelector("#townScene"), canvas = host?.querySelector("canvas");
     if (!host || !canvas) return;
     const scene = new Scene();
-    scene.background = new Color(14477791);
-    scene.fog = new Fog(14477791, 45, 85);
+    scene.background = new Color(12242914);
+    scene.fog = new Fog(12242914, 27, 104);
     const camera = new PerspectiveCamera(38, 1, 0.1, 240);
     camera.position.set(13, 15, 17);
     camera.lookAt(0, 0, 1);
@@ -46746,14 +46845,15 @@ void main() {
     scene.environmentIntensity = 0.25;
     environment.dispose();
     pmrem.dispose();
-    const ground = new Mesh(new CylinderGeometry(18, 18.5, 0.65, 64), worldMaterial("grass", 8823923));
+    const ground = new Mesh(new CylinderGeometry(18, 18.5, 0.65, 64), worldMaterial("grass", 7905613));
     ground.position.y = -0.35;
     ground.receiveShadow = true;
     applyWorldSurface(ground, "grass");
     const earth = worldMaterial("soil", 9730649);
     ground.material = [earth, ground.material, earth];
     scene.add(ground);
-    const pathMat = worldMaterial("gravel", 14272941);
+    const pathMat = worldMaterial("gravel", 14072978);
+    const meadowRoads = [];
     const road = (x2, z, w, d, angle = 0) => {
       const m = new Mesh(new BoxGeometry(w, 0.035, d), pathMat);
       m.position.set(x2, 0.01, z);
@@ -46761,6 +46861,7 @@ void main() {
       m.receiveShadow = true;
       applyWorldSurface(m, "gravel");
       scene.add(m);
+      meadowRoads.push(m);
     };
     road(0, -1.3, 28, 1.05);
     road(0, 0.1, 1.05, 25.2);
@@ -46818,6 +46919,7 @@ void main() {
       clickable.push(obj);
       scene.add(obj);
     });
+    createTownMeadow(scene, meadowRoads, [...placeModels.values()]);
     const pet = hamster();
     pet.userData.mainPet = true;
     scene.add(pet);
@@ -49023,12 +49125,12 @@ void main() {
       }
       playerTools.hidden = false;
       playerTools.querySelector("[data-player-enter]").disabled = next.alive === false;
-      const night = ["\u591C\u665A", "\u6DF1\u591C"].includes(next.part), dusk = next.part === "\u508D\u665A", lampsOn = night || dusk, sky = new Color(next.weather?.sky || 13359017);
-      if (night) sky.multiplyScalar(0.22);
-      else if (dusk) sky.multiplyScalar(0.55);
+      const night = ["\u591C\u665A", "\u6DF1\u591C"].includes(next.part), dusk = next.part === "\u508D\u665A", lampsOn = night || dusk, sky = new Color(night ? 3360614 : dusk ? 12689833 : next.weather?.name === "\u5C0F\u96E8" ? 10333885 : 12242914);
       scene.background.copy(sky);
       scene.fog.color.copy(sky);
-      ambient.intensity = (night ? 0.65 : dusk ? 1.1 : 1.3) * (next.weather?.light || 1);
+      ambient.color.set(night ? 11782127 : dusk ? 16769232 : 14478591);
+      ambient.groundColor.set(8749157);
+      ambient.intensity = (night ? 0.65 : dusk ? 1.1 : 1.55) * (next.weather?.light || 1);
       sun.intensity = (night ? 0.38 : dusk ? 1.15 : 2.2) * (next.weather?.light || 1);
       sun.color.set(night ? 7968194 : dusk ? 16758383 : 16770237);
       lampBulbs.forEach(({ material: material3, light, pool }) => {
