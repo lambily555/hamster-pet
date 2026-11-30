@@ -7,7 +7,8 @@ export function createTownSky(scene, sun) {
     zenith: {value:new THREE.Color(0x448dce)},
     solar: {value:sun.position.clone().normalize()},
     sunlight: {value:1},
-    overcast: {value:0}
+    overcast: {value:0},
+    nightClear: {value:0}
   };
   const material = new THREE.ShaderMaterial({
     uniforms,side:THREE.BackSide,depthWrite:false,depthTest:false,
@@ -21,7 +22,7 @@ export function createTownSky(scene, sun) {
     fragmentShader:`
       varying vec3 direction;
       uniform vec3 horizon,zenith,solar;
-      uniform float sunlight,overcast;
+      uniform float sunlight,overcast,nightClear;
       float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
       float noise(vec2 p){
         vec2 i=floor(p), f=fract(p);
@@ -35,6 +36,12 @@ export function createTownSky(scene, sun) {
       void main(){
         vec3 ray=normalize(direction);
         vec3 color=mix(horizon,zenith,pow(max(0.,ray.y),.55));
+        vec2 starGrid=vec2(atan(ray.z,ray.x),asin(clamp(ray.y,-1.,1.)))*vec2(105.,145.);
+        vec2 cell=floor(starGrid);
+        vec2 center=.25+.5*vec2(hash(cell+13.),hash(cell+37.));
+        float star=1.-smoothstep(.055,.18,length(fract(starGrid)-center));
+        float visible=step(.973,hash(cell))*smoothstep(.025,.18,ray.y);
+        color+=vec3(.78,.86,1.)*star*visible*nightClear;
         float alignment=dot(ray,solar);
         float halo=pow(max(0.,alignment),95.);
 
@@ -67,14 +74,46 @@ export function createTownSky(scene, sun) {
     sunModel.modelViewMatrix.multiplyMatrices(camera.matrixWorldInverse,sunModel.matrixWorld);
   };
   sunModel.position.copy(uniforms.solar.value).multiplyScalar(74);
-  scene.add(sky,sunModel);
+  const moonDirection=new THREE.Vector3(.63,.48,.61).normalize();
+  const moon=new THREE.Mesh(new THREE.SphereGeometry(1.75,24,16),new THREE.ShaderMaterial({
+    depthWrite:false,depthTest:false,
+    vertexShader:`
+      varying vec3 surface;
+      void main(){
+        surface=normal;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }
+    `,
+    fragmentShader:`
+      varying vec3 surface;
+      void main(){
+        vec3 n=normalize(surface);
+        float light=smoothstep(-.12,.23,dot(n,normalize(vec3(-.65,.45,-.61))));
+        float marks=.86+.08*sin(n.x*29.+n.y*9.)*cos(n.z*21.-n.y*18.);
+        gl_FragColor=vec4(mix(vec3(.075,.095,.14),vec3(1.1,1.16,1.27)*marks,light),1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `
+  }));
+  moon.name='town-moon';
+  moon.renderOrder=-99;
+  moon.frustumCulled=false;
+  moon.visible=false;
+  moon.onBeforeRender=(_,scene,camera)=>{
+    moon.position.copy(camera.position).addScaledVector(moonDirection,74);
+    moon.updateMatrixWorld();
+  };
+  scene.add(sky,sunModel,moon);
   return (weather,night,dusk)=>{
     const rain=weather==='小雨', cloudy=rain||weather==='多云';
     uniforms.horizon.value.set(night?0x334766:dusk?0xe7bba7:rain?0xa6b7c8:0xc5dcee);
     uniforms.zenith.value.set(night?0x17253f:dusk?0x627daf:rain?0x778b9d:0x448dce);
     uniforms.sunlight.value=night?0:rain?.06:cloudy?.48:1;
     sunModel.visible=!night&&!rain;
+    moon.visible=night&&!rain;
     sunModel.material.color.set(cloudy?0xffdeb0:0xfff2bd);
     uniforms.overcast.value=rain?1:cloudy?.47:0;
+    uniforms.nightClear.value=night?(rain?0:cloudy?.34:1):0;
   };
 }
