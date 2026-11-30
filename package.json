@@ -1,6 +1,6 @@
 {
   "name": "momo-desktop-pet",
-  "version": "1.6.9",
+  "version": "1.6.10",
   "private": true,
   "description": "A tiny privacy-friendly hamster desktop companion",
   "main": "src/main.js",

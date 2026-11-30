@@ -35344,7 +35344,7 @@ void main() {
 
   // src/town-meadow.js
   function createTownMeadow(scene, roads, buildings) {
-    const step = 0.19, cells = Math.ceil(36 / step);
+    const step = 0.145, cells = Math.ceil(36 / step);
     const paths = roads.map((road) => {
       road.updateWorldMatrix(true, false);
       const { width, depth } = road.geometry.parameters;
@@ -35357,11 +35357,11 @@ void main() {
     const color = new Color();
     const blade = new BufferGeometry();
     const positions = [], colors2 = [], indices = [];
-    for (let i2 = 0; i2 < 4; i2++) {
+    for (let i2 = 0; i2 < 5; i2++) {
       const angle = i2 * 2.39996;
-      const x2 = Math.cos(angle) * 0.06, z = Math.sin(angle) * 0.075;
-      const width = 0.011 + i2 * 1e-3, height = 0.17 + i2 * 0.018;
-      const bend = 0.042 + i2 * 6e-3, offset = positions.length / 3;
+      const x2 = Math.cos(angle) * 0.069, z = Math.sin(angle) * 0.075;
+      const width = 0.01 + i2 * 9e-4, height = 0.19 + i2 * 0.017;
+      const bend = 0.051 + i2 * 6e-3, offset = positions.length / 3;
       positions.push(
         x2 - width,
         0,

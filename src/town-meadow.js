@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 export function createTownMeadow(scene, roads, buildings) {
-  const step=.19, cells=Math.ceil(36/step);
+  const step=.145, cells=Math.ceil(36/step);
   const paths=roads.map(road=>{
     road.updateWorldMatrix(true,false);
     const {width,depth}=road.geometry.parameters;
@@ -14,11 +14,11 @@ export function createTownMeadow(scene, roads, buildings) {
   const color = new THREE.Color();
   const blade = new THREE.BufferGeometry();
   const positions=[], colors=[], indices=[];
-  for(let i=0;i<4;i++){
+  for(let i=0;i<5;i++){
     const angle=i*2.39996;
-    const x=Math.cos(angle)*.060,z=Math.sin(angle)*.075;
-    const width=.011+i*.001, height=.17+i*.018;
-    const bend=.042+i*.006, offset=positions.length/3;
+    const x=Math.cos(angle)*.069,z=Math.sin(angle)*.075;
+    const width=.010+i*.0009, height=.19+i*.017;
+    const bend=.051+i*.006, offset=positions.length/3;
     positions.push(x-width,0,z,x+width,0,z,x+width*.57,height*.57,z+.026,
       x-width*.60,height*.57,z+.026,x+bend,height,z+.052);
     colors.push(.70,.76,.61,.70,.76,.61,.84,.89,.72,.84,.89,.72,1,1,.88);
