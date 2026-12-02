@@ -46,10 +46,18 @@ if sketch:
     bones[4] = ('RightArm', 1, (-.30, .02, .20))
     bones[5] = ('LeftFoot', 0, (.30, -.80, .08))
     bones[6] = ('RightFoot', 0, (-.30, -.80, .08))
+# Each foot now sits under independent hip and shin joints.
+for foot, hip, shin in [(5, 8, 9), (6, 10, 11)]:
+    name, _, (x, y, z) = bones[foot]
+    side = name[:-4]
+    bones[foot] = (name, shin, (x, y, z))
+    bones.extend([(side + 'Hip', 0, (x * .81, y + .22, z - .06)),
+                  (side + 'Shin', hip, (x * .94, y + .10, z - .025))])
 bone_offset = len(g['nodes'])
 for i, (name, parent, pos) in enumerate(bones):
     origin = bones[parent][2] if parent is not None else (0, 0, 0)
     g['nodes'].append({'name': name, 'translation': [pos[k] - origin[k] for k in range(3)]})
+for i, (_, parent, _) in enumerate(bones):
     if parent is not None:
         g['nodes'][parent + bone_offset].setdefault('children', []).append(i + bone_offset)
 g['scenes'][g.get('scene', 0)]['nodes'].append(bone_offset)
@@ -70,7 +78,11 @@ for i in range(a['count']):
     foot = (1 - smooth(-.84, -.70, y)) * smooth(.16, .28, abs(x)) * smooth(-.18, .08, z)
     tail = (1 - smooth(-.57, -.32, z)) * (1 - smooth(-.55, -.40, y))
     arm = smooth(.035, .16, abs(x)) * smooth(.18, .37, z) * smooth(-.64, -.48, y) * (1 - smooth(-.06, .10, y))
-    parts = [(2, head), (5 if x > 0 else 6, foot), (7, tail), (3 if x > 0 else 4, arm)]
+    leg = (1 - smooth(-.72, -.55, y)) * smooth(.12, .26, abs(x)) * smooth(-.26, -.04, z)
+    shin = 1 - smooth(-.77, -.66, y)
+    leg *= 1 - foot
+    parts = [(2, head), (5 if x > 0 else 6, foot),
+             (9 if x > 0 else 11, leg * shin), (8 if x > 0 else 10, leg * (1-shin)), (7, tail), (3 if x > 0 else 4, arm)]
     # Keep four influences per vertex and a smooth connection to the body.
     parts = [(j, w) for j, w in parts if w > 0]
     parts.append((1, max(.0, 1 - sum(w for _, w in parts))))
@@ -99,11 +111,30 @@ def clip(name, seconds, tracks):
 
 wave = lambda t: math.sin(t * math.tau)
 clip('Idle', 3, [(1, 'rotation', lambda t: quat(x=.012*wave(t))), (2, 'rotation', lambda t: quat(y=.035*wave(t))), (3, 'rotation', lambda t: quat(z=.018*wave(t))), (4, 'rotation', lambda t: quat(z=-.018*wave(t)))])
-clip('Walk', .7, [(5, 'rotation', lambda t: quat(x=.42*wave(t))), (6, 'rotation', lambda t: quat(x=-.42*wave(t))), (3, 'rotation', lambda t: quat(x=-.12*wave(t))), (4, 'rotation', lambda t: quat(x=.12*wave(t))), (1, 'rotation', lambda t: quat(z=.025*wave(t))), (2, 'rotation', lambda t: quat(z=-.018*wave(t)))])
+def stride(hip, sign, t):
+    phase = t * math.tau * sign
+    if sign < 0:
+        phase = t * math.tau + math.pi
+    rest = [bones[hip][2][i] - bones[0][2][i] for i in range(3)]
+    rest[2] += .122 * math.sin(phase)
+    rest[1] += .075 * max(0, math.cos(phase))
+    return rest
+
+clip('Walk', .68, [
+    (8, 'translation', lambda t: stride(8, 1, t)),
+    (10, 'translation', lambda t: stride(10, -1, t)),
+    (9, 'rotation', lambda t: quat(x=-.29*max(0, math.cos(t*math.tau)))),
+    (11, 'rotation', lambda t: quat(x=-.29*max(0, -math.cos(t*math.tau)))),
+    (5, 'rotation', lambda t: quat(x=.19*wave(t))),
+    (6, 'rotation', lambda t: quat(x=-.19*wave(t))),
+    (3, 'rotation', lambda t: quat(x=-.16*wave(t))),
+    (4, 'rotation', lambda t: quat(x=.16*wave(t))),
+    (1, 'rotation', lambda t: quat(z=.012*wave(t))),
+])
 clip('Sit', 2.8, [(1, 'rotation', lambda t: quat(x=-.06)), (5, 'rotation', lambda t: quat(x=-.24)), (6, 'rotation', lambda t: quat(x=-.24)), (2, 'rotation', lambda t: quat(x=.04+.01*wave(t)))])
 clip('Sleep', 3.5, [(0, 'rotation', lambda t: quat(z=math.pi/2)), (0, 'translation', lambda t: [.86, -.44 if sketch else -.31, 0]), (1, 'rotation', lambda t: quat(x=.012*wave(t))), (2, 'rotation', lambda t: quat(x=.12))])
 clip('Wave', 1.6, [(3, 'rotation', lambda t: quat(x=-.18-.06*wave(t), z=.025)), (2, 'rotation', lambda t: quat(z=-.04))])
-g['asset'].setdefault('extras', {}).update({'source': 'https://sketchfab.com/3d-models/hamster-e9b90769611e41cdb28476d9f0284ff5' if sketch else 'https://mint.gg/free-3d-models/pet-hamster', 'license': 'CC-BY-4.0' if sketch else 'CC0-1.0', 'rig': 'Project-added eight-bone skin and five basic animation clips; no facial animation.'})
+g['asset'].setdefault('extras', {}).update({'source': 'https://sketchfab.com/3d-models/hamster-e9b90769611e41cdb28476d9f0284ff5' if sketch else 'https://mint.gg/free-3d-models/pet-hamster', 'license': 'CC-BY-4.0' if sketch else 'CC0-1.0', 'rig': 'Project-added twelve-bone skin and five basic animation clips; no facial animation.'})
 g['buffers'][0]['byteLength'] = len(blob)
 encoded = json.dumps(g, separators=(',', ':')).encode()
 encoded += b' ' * ((-len(encoded)) % 4)

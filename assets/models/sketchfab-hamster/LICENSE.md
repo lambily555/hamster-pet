@@ -14,3 +14,5 @@ Runtime file: hamster-rigged.glb. Original ZIP and high-resolution source remain
 Reproduction from the official GLB: place it at 模型源文件/sketchfab-hamster/hamster.glb, run `node scripts/optimize-sketchfab-hamster.cjs <path-to-official-meshopt_simplifier.cjs>`, then `python scripts/rig-mint-hamster.py sketchfab`. The offline simplifier is available from https://github.com/zeux/meshoptimizer/blob/v0.25/js/meshopt_simplifier.js (MIT). These tools are not required to run the app.
 
 Additional runtime modification (2026-11-29): shared texture shader recolors fur and adds white bands for chocolate/orange banded game coats, preserving the original mesh, texture details and attribution.
+
+Updated 2026-12-03: independent hip and shin bones and revised alternating stride.

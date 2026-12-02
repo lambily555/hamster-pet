@@ -11,6 +11,18 @@ assert.equal(values(g.skins[0].inverseBindMatrices).length,g.skins[0].joints.len
 assert.deepEqual(g.animations.map(a=>a.name).sort(),['Idle','Sit','Sleep','Walk','Wave']);
 for(const clip of g.animations)for(const channel of clip.channels){const s=clip.samplers[channel.sampler],times=values(s.input).flat(),frames=values(s.output);assert.equal(times.length,frames.length);assert(times.every((t,i)=>i===0||t>times[i-1]));assert(frames.flat().every(Number.isFinite));assert(g.skins[0].joints.includes(channel.target.node));if(channel.target.path==='rotation')for(const q of frames)assert(Math.abs(Math.hypot(...q)-1)<1e-5);}
 const walk=g.animations.find(a=>a.name==='Walk');assert(walk.channels.some(c=>g.nodes[c.target.node].name==='LeftFoot'));assert(walk.channels.some(c=>g.nodes[c.target.node].name==='RightFoot'));
+const track=name=>values(walk.samplers[walk.channels.find(c=>g.nodes[c.target.node].name===name&&c.target.path==='translation').sampler].output);
+const left=track('LeftHip'),right=track('RightHip');
+assert(left[10][2]-right[10][2]>.20&&right[30][2]-left[30][2]>.20,'Feet alternate forward and backward');
+assert(left[0][1]>right[0][1]+.06&&right[20][1]>left[20][1]+.06,'Feet lift alternately');
+for(const side of ['Left','Right']){
+ const node=name=>g.nodes.findIndex(n=>n.name===side+name);
+ assert(g.nodes[node('Hip')].children.includes(node('Shin'))&&g.nodes[node('Shin')].children.includes(node('Foot')));
+ for(const name of ['Hip','Shin','Foot']){
+  const index=g.skins[0].joints.indexOf(node(name));
+  assert(joints.some((row,i)=>row.some((j,k)=>j===index&&weights[i][k]>.05)),side+name+' must deform mesh');
+ }
+}
 if(folder==='sketchfab-hamster')assert(g.accessors[mesh.indices].count/3<=45000,'Runtime triangle budget');
 console.log(folder+': valid skin weights, bone indices, bind matrices and five finite animation clips.');
 }

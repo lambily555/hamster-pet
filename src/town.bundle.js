@@ -47291,12 +47291,12 @@ void main() {
       const step = actor ? time * 8 : progress * 5.5;
       const frontLeft = Math.sin(step) * blend, frontRight = -frontLeft, hindLeft = frontRight, hindRight = frontLeft;
       const lift = (value) => Math.max(0, value), plant = (value) => Math.max(0, -value);
-      rig.userData.walkBob = Math.abs(Math.sin(step * 2)) * 0.012 * blend;
+      rig.userData.walkBob = Math.abs(Math.sin(step * 2)) * 4e-3 * blend;
       rig.position.y += rig.userData.walkBob;
       const model = rig.userData.model;
       if (model) {
         const base = rig.userData.modelBase;
-        model.rotation.set(base.x + 0.035 * blend, base.y, base.z + Math.sin(step) * 0.025 * blend);
+        model.rotation.set(base.x + 0.035 * blend, base.y, base.z + Math.sin(step) * 0.012 * blend);
       }
       poseBone(rig, "LeftArm", frontLeft * 0.48 - 0.08 * blend, 0, -0.05 * blend);
       poseBone(rig, "RightArm", frontRight * 0.48 - 0.08 * blend, 0, 0.05 * blend);
@@ -47304,10 +47304,10 @@ void main() {
       poseBone(rig, "RightForeArm", -0.12 * blend - lift(frontRight) * 0.58 + plant(frontRight) * 0.1);
       poseBone(rig, "LeftHand", lift(frontLeft) * 0.34);
       poseBone(rig, "RightHand", lift(frontRight) * 0.34);
-      poseBone(rig, "LeftUpLeg", hindLeft * 0.55 + 0.1 * blend);
-      poseBone(rig, "RightUpLeg", hindRight * 0.55 + 0.1 * blend);
-      poseBone(rig, "LeftLeg", lift(hindLeft) * 0.68 - plant(hindLeft) * 0.12);
-      poseBone(rig, "RightLeg", lift(hindRight) * 0.68 - plant(hindRight) * 0.12);
+      poseBone(rig, "LeftUpLeg", hindLeft * 0.73 + 0.06 * blend);
+      poseBone(rig, "RightUpLeg", hindRight * 0.73 + 0.06 * blend);
+      poseBone(rig, "LeftLeg", lift(hindLeft) * 0.82 - plant(hindLeft) * 0.12);
+      poseBone(rig, "RightLeg", lift(hindRight) * 0.82 - plant(hindRight) * 0.12);
       poseBone(rig, "LeftFoot", -lift(hindLeft) * 0.42);
       poseBone(rig, "RightFoot", -lift(hindRight) * 0.42);
       poseBone(rig, "Spine", 0, 0, -Math.sin(step) * 0.035 * blend);

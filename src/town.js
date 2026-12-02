@@ -166,13 +166,13 @@ function init() {
     if(actor)rig.rotation.y=actor.heading;else if(moving&&blend>.03)rig.rotation.y=Math.atan2(.55*Math.cos(progress),-.22*Math.sin(progress));
     const step=actor?time*8:progress*5.5;const frontLeft=Math.sin(step)*blend,frontRight=-frontLeft,hindLeft=frontRight,hindRight=frontLeft;
     const lift=value=>Math.max(0,value),plant=value=>Math.max(0,-value);
-    rig.userData.walkBob=Math.abs(Math.sin(step*2))*.012*blend;rig.position.y+=rig.userData.walkBob;
-    const model=rig.userData.model;if(model){const base=rig.userData.modelBase;model.rotation.set(base.x+.035*blend,base.y,base.z+Math.sin(step)*.025*blend)}
+    rig.userData.walkBob=Math.abs(Math.sin(step*2))*.004*blend;rig.position.y+=rig.userData.walkBob;
+    const model=rig.userData.model;if(model){const base=rig.userData.modelBase;model.rotation.set(base.x+.035*blend,base.y,base.z+Math.sin(step)*.012*blend)}
     poseBone(rig,'LeftArm',frontLeft*.48-.08*blend,0,-.05*blend);poseBone(rig,'RightArm',frontRight*.48-.08*blend,0,.05*blend);
     poseBone(rig,'LeftForeArm',-.12*blend-lift(frontLeft)*.58+plant(frontLeft)*.1);poseBone(rig,'RightForeArm',-.12*blend-lift(frontRight)*.58+plant(frontRight)*.1);
     poseBone(rig,'LeftHand',lift(frontLeft)*.34);poseBone(rig,'RightHand',lift(frontRight)*.34);
-    poseBone(rig,'LeftUpLeg',hindLeft*.55+.1*blend);poseBone(rig,'RightUpLeg',hindRight*.55+.1*blend);
-    poseBone(rig,'LeftLeg',lift(hindLeft)*.68-plant(hindLeft)*.12);poseBone(rig,'RightLeg',lift(hindRight)*.68-plant(hindRight)*.12);
+    poseBone(rig,'LeftUpLeg',hindLeft*.73+.06*blend);poseBone(rig,'RightUpLeg',hindRight*.73+.06*blend);
+    poseBone(rig,'LeftLeg',lift(hindLeft)*.82-plant(hindLeft)*.12);poseBone(rig,'RightLeg',lift(hindRight)*.82-plant(hindRight)*.12);
     poseBone(rig,'LeftFoot',-lift(hindLeft)*.42);poseBone(rig,'RightFoot',-lift(hindRight)*.42);
     poseBone(rig,'Spine',0,0,-Math.sin(step)*.035*blend);poseBone(rig,'Spine1',0,0,-Math.sin(step)*.025*blend);poseBone(rig,'Neck',-.035*blend,0,Math.sin(step)*.025*blend);poseBone(rig,'Head',-.035*blend,0,Math.sin(step)*.035*blend);
     rig.userData.gaitSample={moving,blend:Number(blend.toFixed(2)),frontLeft:Number(frontLeft.toFixed(2)),hindLeft:Number(hindLeft.toFixed(2)),lift:Number(Math.max(lift(frontLeft),lift(frontRight),lift(hindLeft),lift(hindRight)).toFixed(2))};
