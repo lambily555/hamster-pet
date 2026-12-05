@@ -3,7 +3,7 @@ import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {applyResidentCoat} from './town-resident-coats.js';
 import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js';
 
-const assets=new Map();
+const assets=new Map(),bounds=new WeakMap();
 const modelPaths={mint:'../assets/models/mint-hamster/hamster-rigged.glb',sketchfab:'../assets/models/sketchfab-hamster/hamster-rigged.glb'};
 let trialIds=new Map();
 export function selectTrialResidents(npcs=[],mainId){
@@ -38,7 +38,8 @@ export function applyTrialResident(rig,resident){
     const previous=rig.userData.modelTrial,model=clone(gltf.scene),original=previous?.original||rig.userData.model;
     model.traverse(o=>{if(o.isMesh){o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();o.castShadow=true;o.receiveShadow=true;}});
     applyResidentCoat(model,resident.coat,variant);
-    const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3()),scale=.62/Math.max(size.x,size.y,size.z);
+    const box=bounds.get(gltf)??new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3()),scale=.62/Math.max(size.x,size.y,size.z);
+    bounds.set(gltf,box);
     model.scale.setScalar(scale);model.position.set(-center.x*scale,-box.min.y*scale,-center.z*scale);
     if(previous)disposeTrial(previous);
     rig.add(model);original.visible=false;

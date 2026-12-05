@@ -72,6 +72,7 @@ function startAutomaticUpdates({app,net,powerMonitor,canRestart}){
       const response=await net.fetch('https://api.github.com/repos/lambily555/hamster-pet/releases/latest',{signal:AbortSignal.timeout(20000)});
       if(!response.ok)throw Error('Release lookup: '+response.status);
       const release=await response.json();
+      await fsp.appendFile(log,new Date().toISOString()+' current='+app.getVersion()+' latest='+release.tag_name+'\n').catch(()=>{});
       if(release.draft||release.prerelease||!newer(release.tag_name,app.getVersion()))return;
       const version=release.tag_name.replace(/^v/,'');
       const previous=await fsp.readFile(attemptFile,'utf8').then(JSON.parse).catch(()=>null);

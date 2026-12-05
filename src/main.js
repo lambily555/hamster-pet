@@ -523,6 +523,12 @@ app.whenReady().then(() => {
     return;
   }
   createTray();
+  if (!process.env.PET_CAPTURE_PATH && !process.env.DASHBOARD_CAPTURE_PATH) {
+    startAutomaticUpdates({
+      app, net, powerMonitor,
+      canRestart: () => !isQuitting && !dragActive && (!controlWin || controlWin.isDestroyed() || !controlWin.isVisible())
+    });
+  }
   watchKeyboardActivity();
   registerConfiguredShortcuts();
   idleSecondsTimer = setInterval(() => {

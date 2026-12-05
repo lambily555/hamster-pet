@@ -40,12 +40,16 @@ export function createTownMeadow(scene, roads, buildings) {
   blade.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
   blade.setIndex(indices);
   blade.computeVertexNormals();
-  const grass = new THREE.InstancedMesh(blade,new THREE.MeshLambertMaterial({side:THREE.DoubleSide,vertexColors:true}),cells*cells);
+  // Share grass data across detail levels and cull whole patches outside the camera.
+  const material=new THREE.MeshLambertMaterial({side:THREE.DoubleSide,vertexColors:true});
+  const distant=blade.clone();
+  distant.setIndex([0,1,4,10,11,14]);
+  const patches=new Map();
   const blooms = new THREE.InstancedMesh(new THREE.SphereGeometry(1,5,3),new THREE.MeshLambertMaterial(),420);
   const greens = [0x86aa50,0x8bab53,0x83a64f,0x8eaf55,0x81a44d];
   const flowers = [0xffc5d5,0xfff1cf,0xe69ac2,0xeac35f];
   const point = new THREE.Vector3();
-  let blades = 0, blossoms = 0;
+  let blossoms = 0;
   for(let i=0;i<cells*cells;i++){
     const x=(i%cells+.14+random()*.72)*step-18;
     const z=(Math.floor(i/cells)+.14+random()*.72)*step-18;
@@ -61,8 +65,16 @@ export function createTownMeadow(scene, roads, buildings) {
     dummy.scale.set(.85+random()*.32,height,.90);
     dummy.rotation.set(0,random()*Math.PI*2,0);
     dummy.updateMatrix();
+    const key=Math.floor((x+18)/6)+6*Math.floor((z+18)/6);
+    let grass=patches.get(key);
+    if(!grass){
+      grass=new THREE.InstancedMesh(blade,material,Math.ceil(6/step+1)**2);
+      grass.count=0;
+      patches.set(key,grass);
+    }
+    const blades=grass.count++;
     grass.setMatrixAt(blades,dummy.matrix);
-    grass.setColorAt(blades++,color.set(greens[Math.floor(random()*greens.length)]));
+    grass.setColorAt(blades,color.set(greens[Math.floor(random()*greens.length)]));
     if(blossoms<blooms.count && random()<.009+patch*.010){
       dummy.position.y=height*.275;
       dummy.scale.set(.023,.012,.024);
@@ -71,11 +83,15 @@ export function createTownMeadow(scene, roads, buildings) {
       blooms.setColorAt(blossoms++,color.set(flowers[Math.floor(random()*flowers.length)]));
     }
   }
-  grass.count=blades;
+  for(const grass of patches.values()){
+    grass.computeBoundingSphere();
+    grass.boundingSphere.radius+=.25;
+    grass.receiveShadow=true;
+    scene.add(grass);
+  }
   blooms.count=blossoms;
-  grass.receiveShadow=true;
   blooms.receiveShadow=true;
-  scene.add(grass,blooms);
+  scene.add(blooms);
 
   const omega=40;
   const contact={value:new THREE.Vector4(0,0,0,0)};
@@ -92,6 +108,7 @@ export function createTownMeadow(scene, roads, buildings) {
         THREE.ShaderChunk.project_vertex.replace('mvPosition = instanceMatrix * mvPosition;',`
           mvPosition = instanceMatrix * mvPosition;
           vec2 root=instanceMatrix[3].xz;
+          if(distance(root,meadowContact.xy)<1.6){
           vec2 fromTrail=root-meadowTrail;
           vec2 along=meadowContact.xy-meadowTrail;
           float t=clamp(dot(fromTrail,along)/max(dot(along,along),.0001),0.,1.);
@@ -116,10 +133,11 @@ export function createTownMeadow(scene, roads, buildings) {
           vec2 drag=along/max(length(along),.10);
           mvPosition.xz+=(outward*.14+drag*.048)*pressure*tip;
           mvPosition.y-=pressure*tip*${flower?'.055':'max(0.,mvPosition.y-instanceMatrix[3].y)*.40'};
+          }
         `));
     };
   }
-  enableFootsteps(grass.material,false);
+  enableFootsteps(material,false);
   enableFootsteps(blooms.material,true);
 
   const base=new THREE.Mesh(new THREE.CircleGeometry(123,72),new THREE.MeshLambertMaterial({color:0x7a9b65}));
@@ -145,7 +163,11 @@ export function createTownMeadow(scene, roads, buildings) {
   // Effective natural angular frequency for the short grass blades.
   let releaseVelocity=0,wasNear=false,nextPrint=0;
   const lastPrint=new THREE.Vector2();
-  return (position,dt)=>{
+  return (position,dt,cameraPosition)=>{
+    for(const grass of patches.values()){
+      const distance=cameraPosition.distanceToSquared(grass.boundingSphere.center);
+      grass.geometry=distance>(grass.geometry===blade?196:144)?distant:blade;
+    }
     const near=position&&position.x**2+position.z**2<18**2;
     const step=contact.value;
     for(const print of footprints.value)print.z=Math.min(4,print.z+dt);

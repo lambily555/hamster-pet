@@ -35275,9 +35275,93 @@ void main() {
     }
   };
 
+  // src/town-umbrella.js
+  var colors = [15303800, 6340006, 15971401, 9606366];
+  var template;
+  function makeUmbrella() {
+    const root = new Group(), top = new Group();
+    root.add(top);
+    const wood = new MeshStandardMaterial({ color: 8409406 });
+    const shaft = new Mesh(new CylinderGeometry(7e-3, 9e-3, 0.68, 8), wood);
+    shaft.position.y = 0.26;
+    root.add(shaft);
+    const hook = new Mesh(new TorusGeometry(0.032, 9e-3, 6, 12, Math.PI), wood);
+    hook.rotation.z = Math.PI;
+    hook.position.set(0.032, -0.08, 0);
+    root.add(hook);
+    const vertices = [], shades = [], ribs = [];
+    function point2(a, r, y) {
+      return [r * Math.cos(a), y, r * Math.sin(a)];
+    }
+    for (let i2 = 0; i2 < 8; i2++) {
+      const a = i2 * Math.PI / 4, b = a + Math.PI / 4;
+      const tip = point2(a, 0.42, -0.18), mid = point2(a, 0.26, -0.055), next = point2(b, 0.26, -0.055);
+      vertices.push(0, 0, 0, ...mid, ...next, ...mid, ...tip, ...next, ...next, ...tip, ...point2(b, 0.42, -0.18));
+      const shade = i2 % 2 ? 0.72 : 1;
+      for (let j = 0; j < 9; j++) shades.push(shade, shade, shade);
+      ribs.push(0, -4e-3, 0, ...mid, ...mid, ...tip, 0, -0.17, 0, ...mid);
+    }
+    const fabric = new BufferGeometry();
+    fabric.setAttribute("position", new Float32BufferAttribute(vertices, 3));
+    fabric.setAttribute("color", new Float32BufferAttribute(shades, 3));
+    fabric.computeVertexNormals();
+    top.add(new Mesh(fabric, new MeshLambertMaterial({ vertexColors: true, side: DoubleSide })));
+    const frame = new BufferGeometry();
+    frame.setAttribute("position", new Float32BufferAttribute(ribs, 3));
+    top.add(new LineSegments(frame, new LineBasicMaterial({ color: 7623751 })));
+    top.position.y = 0.58;
+    return root;
+  }
+  function shelter(rig, actor, rain, time) {
+    const data = rig.userData;
+    const outside = !actor.inside && !["\u7761\u89C9", "\u4F4F\u9662", "\u8DD1\u8F6E"].includes(actor.action);
+    let umbrella = data.umbrella;
+    if (!outside || !rig.visible || !data.loaded) {
+      if (umbrella) {
+        umbrella.visible = false;
+        umbrella.userData.progress = 0;
+      }
+      return;
+    }
+    if (!rain && !umbrella?.visible) return;
+    if (!umbrella) {
+      template ??= makeUmbrella();
+      umbrella = data.umbrella = template.clone();
+      const canopy = umbrella.children[0].children[0];
+      canopy.material = canopy.material.clone();
+      canopy.material.color.set(colors[[...String(actor.id)].reduce((s, c) => s + c.codePointAt(0), 0) % colors.length]);
+      rig.add(umbrella);
+    }
+    const state = umbrella.userData;
+    const elapsed = umbrella.visible && state.at !== void 0 ? Math.min(0.6, time - state.at) : 0;
+    state.at = time;
+    state.progress = MathUtils.clamp((state.progress || 0) + elapsed * (rain ? 1.7 : -2), 0, 1);
+    umbrella.visible = rain || state.progress > 0;
+    const lift = MathUtils.smoothstep(state.progress, 0, 0.38);
+    const spread = MathUtils.smoothstep(state.progress, 0.28, 1);
+    const top = umbrella.children[0];
+    top.scale.set(0.09 + 0.91 * spread, 2.55 - 1.55 * spread, 0.09 + 0.91 * spread);
+    const trial = data.modelTrial?.model === data.model;
+    const hand = trial ? data.model?.getObjectByName("RightArm") : data.bones?.["mixamorig:RightHand"]?.bone;
+    if (hand) {
+      hand.getWorldPosition(umbrella.position);
+      rig.worldToLocal(umbrella.position);
+    } else umbrella.position.set(-0.13, 0.29, 0.14);
+    const p = umbrella.position;
+    if (trial) {
+      p.x *= 0.48;
+      p.z += 0.16;
+    }
+    p.z = Math.max(0.24, p.z);
+    umbrella.rotation.set(0.8 * (1 - lift) + 0.1, 0, -Math.sign(p.x || -1) * 0.09 + 0.025 * Math.sin(time * (actor.moving ? 8 : 2)));
+    umbrella.scale.setScalar(0.05 + 0.95 * lift);
+  }
+
   // src/town-sky.js
   function createTownSky(scene, sun) {
+    const moonDirection = new Vector3(0.22, 0.235, -1).normalize();
     const uniforms = {
+      lunar: { value: moonDirection },
       horizon: { value: new Color(12967150) },
       zenith: { value: new Color(4492750) },
       solar: { value: sun.position.clone().normalize() },
@@ -35299,7 +35383,7 @@ void main() {
     `,
       fragmentShader: `
       varying vec3 direction;
-      uniform vec3 horizon,zenith,solar;
+      uniform vec3 horizon,zenith,solar,lunar;
       uniform float sunlight,overcast,nightClear;
       float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
       float noise(vec2 p){
@@ -35311,26 +35395,51 @@ void main() {
       float cloud(vec2 p){
         return .56*noise(p)+.27*noise(p*2.1)+.11*noise(p*4.4)+.06*noise(p*9.);
       }
+      float stars(vec2 p,float threshold){
+        vec2 cell=floor(p);
+        vec2 center=.18+.64*vec2(hash(cell+13.),hash(cell+37.));
+        float strength=hash(cell);
+        float r=length(fract(p)-center);
+        return step(threshold,strength)*(1.-smoothstep(.01,.15,r))*(.16+.95*pow(strength,24.));
+      }
       void main(){
         vec3 ray=normalize(direction);
         vec3 color=mix(horizon,zenith,pow(max(0.,ray.y),.55));
-        vec2 starGrid=vec2(atan(ray.z,ray.x),asin(clamp(ray.y,-1.,1.)))*vec2(58.,74.);
-        vec2 cell=floor(starGrid);
-        vec2 center=.25+.5*vec2(hash(cell+13.),hash(cell+37.));
-        float star=1.-smoothstep(.08,.22,length(fract(starGrid)-center));
-        float visible=step(.96,hash(cell))*smoothstep(.008,.065,ray.y);
-        color+=vec3(1.28,1.39,1.58)*star*visible*nightClear;
+        if(nightClear>0.){
+          // Continuous hemisphere projection without a longitude seam.
+          vec2 uv=ray.xz/(1.+max(ray.y,0.));
+          float h=smoothstep(0.,.64,ray.y);
+          vec3 space=mix(vec3(.18,.093,.19),vec3(.022,.021,.10),smoothstep(-.06,.30,ray.y));
+          space=mix(space,vec3(.003,.005,.036),h);
+          float dust=cloud(uv*13.+5.);
+          float fine=cloud(uv*48.);
+          float band=uv.x+.34*uv.y+.33+.14*(dust-.5);
+          float mist=exp(-band*band*48.);
+          float core=exp(-band*band*340.);
+          space+=vec3(.095,.065,.24)*mist*(.25+dust);
+          space+=mix(vec3(.42,.17,.34),vec3(.17,.14,.55),h)*core*smoothstep(.29,.82,dust*.69+fine*.31);
+          space*=.76+.36*fine;
+          float points=stars(uv*245.,.84)*.64+stars(uv*94.+7.,.94);
+          space+=mix(vec3(.69,.8,1.),vec3(1.,.86,.76),fine)*points*smoothstep(.005,.09,ray.y)*smoothstep(.037,.06,length(ray-lunar));
+          space+=vec3(.10,.11,.19)*pow(max(0.,dot(ray,lunar)),240.);
+          space=mix(horizon,space,smoothstep(-.03,.09,ray.y));
+          color=mix(color,space,nightClear);
+        }
         float alignment=dot(ray,solar);
         float halo=pow(max(0.,alignment),95.);
 
         color+=sunlight*(halo*vec3(.37,.25,.12));
-        vec2 p=ray.xz/max(.13,ray.y)*2.45+vec2(7.3,1.5);
+        if(nightClear<1.){
+        vec2 p=ray.xz/(.11+max(0.,ray.y))*2.45+vec2(7.3,1.5);
         float density=cloud(p);
         float threshold=mix(.53,.38,overcast);
         float mask=smoothstep(threshold,threshold+.095,density)*smoothstep(.06,.24,ray.y);
         float edge=clamp(.58+(density-cloud(p+vec2(.12,.07)))*4.,0.,1.);
         vec3 cloudColor=mix(horizon*.75,vec3(1.25,1.23,1.19),sunlight*edge);
-        gl_FragColor=vec4(mix(color,cloudColor,mask*mix(.93,.64,nightClear)),1.);
+        color=mix(color,cloudColor,mask*.93*(1.-halo));
+        }
+        color+=sunlight*vec3(1.35,.88,.31)*pow(max(0.,alignment),550.);
+        gl_FragColor=vec4(color,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }
@@ -35341,7 +35450,7 @@ void main() {
     sky.renderOrder = -100;
     const sunModel = new Mesh(
       new SphereGeometry(2.4, 32, 16),
-      new MeshBasicMaterial({ color: 16772524, depthWrite: false, depthTest: false })
+      new MeshBasicMaterial({ color: 16772524, fog: false, toneMapped: false, depthWrite: false, depthTest: false })
     );
     sunModel.name = "town-sun";
     sunModel.renderOrder = -99;
@@ -35352,24 +35461,26 @@ void main() {
       sunModel.modelViewMatrix.multiplyMatrices(camera.matrixWorldInverse, sunModel.matrixWorld);
     };
     sunModel.position.copy(uniforms.solar.value).multiplyScalar(74);
-    const moonDirection = new Vector3(0.16, 0.14, -1).normalize();
-    const moon = new Mesh(new SphereGeometry(2.04, 24, 16), new ShaderMaterial({
+    const moon = new Mesh(new PlaneGeometry(5.5, 5.5), new ShaderMaterial({
       depthWrite: false,
       depthTest: false,
       vertexShader: `
-      varying vec3 surface;
+      varying vec2 disk;
       void main(){
-        surface=normal;
+        disk=uv*2.-1.;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
       }
     `,
       fragmentShader: `
-      varying vec3 surface;
+      varying vec2 disk;
       void main(){
-        vec3 n=normalize(surface);
-        float light=smoothstep(-.12,.23,dot(n,normalize(vec3(-.55,.25,.80))));
-        float marks=.86+.08*sin(n.x*29.+n.y*9.)*cos(n.z*21.-n.y*18.);
-        gl_FragColor=vec4(mix(vec3(.075,.095,.14),vec3(1.1,1.16,1.27)*marks,light),1.);
+        float r=length(disk);
+        float rim=length(disk-vec2(-.29,.29));
+        if(r>.98||rim<1.025)discard;
+        float glow=smoothstep(1.025,1.35,rim);
+        float grain=.035*sin(disk.x*24.+sin(disk.y*18.))*cos(disk.y*29.);
+        vec3 moonlight=mix(vec3(.27,.29,.45),vec3(1.55,1.20,.88),glow)+grain;
+        gl_FragColor=vec4(moonlight,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }
@@ -35381,6 +35492,7 @@ void main() {
     moon.visible = false;
     moon.onBeforeRender = (_, scene2, camera) => {
       moon.position.copy(camera.position).addScaledVector(moonDirection, 74);
+      moon.lookAt(camera.position);
       moon.updateMatrixWorld();
       moon.modelViewMatrix.multiplyMatrices(camera.matrixWorldInverse, moon.matrixWorld);
     };
@@ -35392,7 +35504,7 @@ void main() {
       uniforms.sunlight.value = night ? 0 : rain ? 0.06 : cloudy ? 0.48 : 1;
       sunModel.visible = !night && !rain;
       moon.visible = night && !rain;
-      sunModel.material.color.set(cloudy ? 16768688 : 16773821);
+      sunModel.material.color.set(cloudy ? 16768688 : 16776156);
       uniforms.overcast.value = rain ? 1 : cloudy ? 0.47 : 0;
       uniforms.nightClear.value = night ? rain ? 0 : cloudy ? 0.34 : 1 : 0;
     };
@@ -35424,7 +35536,7 @@ void main() {
     const dummy = new Object3D();
     const color = new Color();
     const blade = new BufferGeometry();
-    const positions = [], colors2 = [], indices = [];
+    const positions = [], colors3 = [], indices = [];
     for (let i2 = 0; i2 < 5; i2++) {
       const angle = i2 * 2.39996;
       const x2 = Math.cos(angle) * 0.069, z = Math.sin(angle) * 0.075;
@@ -35447,19 +35559,22 @@ void main() {
         height,
         z + 0.052
       );
-      colors2.push(0.81, 0.85, 0.69, 0.81, 0.85, 0.69, 0.91, 0.94, 0.79, 0.91, 0.94, 0.79, 1, 1, 0.91);
+      colors3.push(0.81, 0.85, 0.69, 0.81, 0.85, 0.69, 0.91, 0.94, 0.79, 0.91, 0.94, 0.79, 1, 1, 0.91);
       indices.push(offset, offset + 1, offset + 4, offset, offset + 4, offset + 3);
     }
     blade.setAttribute("position", new Float32BufferAttribute(positions, 3));
-    blade.setAttribute("color", new Float32BufferAttribute(colors2, 3));
+    blade.setAttribute("color", new Float32BufferAttribute(colors3, 3));
     blade.setIndex(indices);
     blade.computeVertexNormals();
-    const grass = new InstancedMesh(blade, new MeshLambertMaterial({ side: DoubleSide, vertexColors: true }), cells * cells);
+    const material3 = new MeshLambertMaterial({ side: DoubleSide, vertexColors: true });
+    const distant = blade.clone();
+    distant.setIndex([0, 1, 4, 10, 11, 14]);
+    const patches = /* @__PURE__ */ new Map();
     const blooms = new InstancedMesh(new SphereGeometry(1, 5, 3), new MeshLambertMaterial(), 420);
     const greens = [8825424, 9153363, 8627791, 9350997, 8496205];
     const flowers = [16762325, 16773583, 15112898, 15385439];
     const point2 = new Vector3();
-    let blades = 0, blossoms = 0;
+    let blossoms = 0;
     for (let i2 = 0; i2 < cells * cells; i2++) {
       const x2 = (i2 % cells + 0.14 + random() * 0.72) * step - 18;
       const z = (Math.floor(i2 / cells) + 0.14 + random() * 0.72) * step - 18;
@@ -35475,8 +35590,16 @@ void main() {
       dummy.scale.set(0.85 + random() * 0.32, height, 0.9);
       dummy.rotation.set(0, random() * Math.PI * 2, 0);
       dummy.updateMatrix();
+      const key2 = Math.floor((x2 + 18) / 6) + 6 * Math.floor((z + 18) / 6);
+      let grass = patches.get(key2);
+      if (!grass) {
+        grass = new InstancedMesh(blade, material3, Math.ceil(6 / step + 1) ** 2);
+        grass.count = 0;
+        patches.set(key2, grass);
+      }
+      const blades = grass.count++;
       grass.setMatrixAt(blades, dummy.matrix);
-      grass.setColorAt(blades++, color.set(greens[Math.floor(random() * greens.length)]));
+      grass.setColorAt(blades, color.set(greens[Math.floor(random() * greens.length)]));
       if (blossoms < blooms.count && random() < 9e-3 + patch * 0.01) {
         dummy.position.y = height * 0.275;
         dummy.scale.set(0.023, 0.012, 0.024);
@@ -35485,18 +35608,22 @@ void main() {
         blooms.setColorAt(blossoms++, color.set(flowers[Math.floor(random() * flowers.length)]));
       }
     }
-    grass.count = blades;
+    for (const grass of patches.values()) {
+      grass.computeBoundingSphere();
+      grass.boundingSphere.radius += 0.25;
+      grass.receiveShadow = true;
+      scene.add(grass);
+    }
     blooms.count = blossoms;
-    grass.receiveShadow = true;
     blooms.receiveShadow = true;
-    scene.add(grass, blooms);
+    scene.add(blooms);
     const omega = 40;
     const contact = { value: new Vector4(0, 0, 0, 0) };
     const trail = { value: new Vector2() };
     const footprints = { value: Array.from({ length: 4 }, () => new Vector3(0, 0, 4)) };
-    function enableFootsteps(material3, flower) {
-      material3.customProgramCacheKey = () => flower ? "meadow-flower-footsteps" : "meadow-grass-footsteps";
-      material3.onBeforeCompile = (shader) => {
+    function enableFootsteps(material4, flower) {
+      material4.customProgramCacheKey = () => flower ? "meadow-flower-footsteps" : "meadow-grass-footsteps";
+      material4.onBeforeCompile = (shader) => {
         shader.uniforms.meadowContact = contact;
         shader.uniforms.meadowTrail = trail;
         shader.uniforms.meadowFootprints = footprints;
@@ -35506,6 +35633,7 @@ void main() {
           ShaderChunk.project_vertex.replace("mvPosition = instanceMatrix * mvPosition;", `
           mvPosition = instanceMatrix * mvPosition;
           vec2 root=instanceMatrix[3].xz;
+          if(distance(root,meadowContact.xy)<1.6){
           vec2 fromTrail=root-meadowTrail;
           vec2 along=meadowContact.xy-meadowTrail;
           float t=clamp(dot(fromTrail,along)/max(dot(along,along),.0001),0.,1.);
@@ -35530,11 +35658,12 @@ void main() {
           vec2 drag=along/max(length(along),.10);
           mvPosition.xz+=(outward*.14+drag*.048)*pressure*tip;
           mvPosition.y-=pressure*tip*${flower ? ".055" : "max(0.,mvPosition.y-instanceMatrix[3].y)*.40"};
+          }
         `)
         );
       };
     }
-    enableFootsteps(grass.material, false);
+    enableFootsteps(material3, false);
     enableFootsteps(blooms.material, true);
     const base = new Mesh(new CircleGeometry(123, 72), new MeshLambertMaterial({ color: 8035173 }));
     base.rotation.x = -Math.PI / 2;
@@ -35557,7 +35686,11 @@ void main() {
     scene.add(hills);
     let releaseVelocity = 0, wasNear = false, nextPrint = 0;
     const lastPrint = new Vector2();
-    return (position, dt) => {
+    return (position, dt, cameraPosition) => {
+      for (const grass of patches.values()) {
+        const distance3 = cameraPosition.distanceToSquared(grass.boundingSphere.center);
+        grass.geometry = distance3 > (grass.geometry === blade ? 196 : 144) ? distant : blade;
+      }
       const near = position && position.x ** 2 + position.z ** 2 < 18 ** 2;
       const step2 = contact.value;
       for (const print of footprints.value) print.z = Math.min(4, print.z + dt);
@@ -39705,7 +39838,7 @@ void main() {
   }
 
   // src/town-resident-coats.js
-  var colors = {
+  var colors2 = {
     silver: [13488341, 16776695],
     pudding: [13738062, 16775913],
     "three-line": [4277581, 14868953],
@@ -39720,15 +39853,15 @@ void main() {
   function applyResidentCoat(model, coat = "pudding", variant) {
     if (model.userData.residentCoat === coat) return;
     model.userData.residentCoat = coat;
-    const palette = colors[coat] || colors.pudding;
+    const palette = colors2[coat] || colors2.pudding;
     model.traverse((mesh) => {
       if (!mesh.isMesh) return;
       mesh.geometry.computeBoundingBox();
-      const bounds = mesh.geometry.boundingBox;
+      const bounds2 = mesh.geometry.boundingBox;
       for (const material3 of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
         if (!material3.map) continue;
         if (!material3.userData.residentFur) {
-          const uniforms = { residentDark: { value: new Color() }, residentLight: { value: new Color() }, residentBand: { value: 0 }, residentY: { value: new Vector2(bounds.min.y, Math.max(1e-3, bounds.max.y - bounds.min.y)) } };
+          const uniforms = { residentDark: { value: new Color() }, residentLight: { value: new Color() }, residentBand: { value: 0 }, residentY: { value: new Vector2(bounds2.min.y, Math.max(1e-3, bounds2.max.y - bounds2.min.y)) } };
           material3.userData.residentFur = uniforms;
           material3.onBeforeCompile = (shader) => {
             Object.assign(shader.uniforms, uniforms);
@@ -39760,6 +39893,7 @@ void main() {
 
   // src/town-resident-models.js
   var assets = /* @__PURE__ */ new Map();
+  var bounds = /* @__PURE__ */ new WeakMap();
   var modelPaths = { mint: "../assets/models/mint-hamster/hamster-rigged.glb", sketchfab: "../assets/models/sketchfab-hamster/hamster-rigged.glb" };
   var trialIds = /* @__PURE__ */ new Map();
   function selectTrialResidents(npcs = [], mainId) {
@@ -39816,7 +39950,8 @@ void main() {
         }
       });
       applyResidentCoat(model, resident.coat, variant);
-      const box3 = new Box3().setFromObject(model), size = box3.getSize(new Vector3()), center = box3.getCenter(new Vector3()), scale = 0.62 / Math.max(size.x, size.y, size.z);
+      const box3 = bounds.get(gltf) ?? new Box3().setFromObject(model), size = box3.getSize(new Vector3()), center = box3.getCenter(new Vector3()), scale = 0.62 / Math.max(size.x, size.y, size.z);
+      bounds.set(gltf, box3);
       model.scale.setScalar(scale);
       model.position.set(-center.x * scale, -box3.min.y * scale, -center.z * scale);
       if (previous) disposeTrial(previous);
@@ -40525,9 +40660,9 @@ void main() {
         customMap.colorSpace = SRGBColorSpace;
         holder.userData.customMap = customMap;
       }
-      const model = clone(data.scene), bounds = new Box3().setFromObject(model), size = bounds.getSize(new Vector3()), centre = bounds.getCenter(new Vector3()), scale = 0.85 / Math.max(size.x, size.y, size.z);
+      const model = clone(data.scene), bounds2 = new Box3().setFromObject(model), size = bounds2.getSize(new Vector3()), centre = bounds2.getCenter(new Vector3()), scale = 0.85 / Math.max(size.x, size.y, size.z);
       model.scale.setScalar(scale);
-      model.position.set(-centre.x * scale, -bounds.min.y * scale, -centre.z * scale);
+      model.position.set(-centre.x * scale, -bounds2.min.y * scale, -centre.z * scale);
       model.traverse((o) => {
         if (o.isMesh) {
           o.castShadow = o.receiveShadow = true;
@@ -41656,7 +41791,7 @@ void main() {
         if (["Rounded grey cottage", "Cream chest", "Left cheek", "Right cheek", "Joined muzzle", "Surface following tapered fur", "Glossy eye", "Eye catchlight", "Little nose", "Whisker", "Inset lip crease"].includes(mesh.name)) doorwayHole(mesh, layout, model);
         return;
       }
-      const bounds = new Box3().setFromObject(mesh).applyMatrix4(model.matrixWorld.clone().invert()), actual = bounds.getCenter(new Vector3());
+      const bounds2 = new Box3().setFromObject(mesh).applyMatrix4(model.matrixWorld.clone().invert()), actual = bounds2.getCenter(new Vector3());
       if (Math.abs(actual.x - layout.doorX) < layout.doorWidth / 2 + 0.06 && actual.y > layout.floor && actual.y < layout.floor + layout.doorHeight + 0.025 && actual.z > front - 0.07 && actual.z < front + 0.25) removed.push(mesh);
       else if (name === "Mariah Carey\u540D\u4EBA\u5802" && p.height === 0.22 && p.width === 3.1) removed.push(mesh);
       else if (name === "\u8BCA\u6240" && mesh.geometry.type === "ExtrudeGeometry" && p.options?.depth > 0.2) removed.push(mesh);
@@ -42543,9 +42678,9 @@ void main() {
     wood.color.set("#d8b38b");
     wood.bumpMap = woodTexture2;
     wood.bumpScale = 0.01;
-    const sphere = new SphereGeometry(1, 64, 40);
+    const sphere = new SphereGeometry(1, 40, 26), medium = new SphereGeometry(1, 20, 14), small = new SphereGeometry(1, 10, 7);
     function oval(name, mat2, x2, y, z, sx, sy, sz, parent = house) {
-      const mesh = new Mesh(sphere, mat2);
+      const radius = Math.max(sx, sy, sz), mesh = new Mesh(radius < 0.1 ? small : radius < 0.35 ? medium : sphere, mat2);
       mesh.name = name;
       mesh.position.set(x2, y, z);
       mesh.scale.set(sx, sy, sz);
@@ -47014,15 +47149,15 @@ void main() {
     group.traverse((o) => o.userData.place = name);
     return group;
   }
-  var hamsterAsset = new FBXLoader().loadAsync("../assets/models/booth-hamster/restored/Assets/Ham/Mesh/Ham.fbx");
-  hamsterAsset.catch(() => {
-  });
+  var hamsterAsset;
+  var hamsterBounds;
+  var loadHamster = () => hamsterAsset ??= new FBXLoader().loadAsync("../assets/models/booth-hamster/restored/Assets/Ham/Mesh/Ham.fbx");
   function hamster(coat = "three-line") {
     const rig = new Group();
     setHamsterCoat(rig, coat);
     const eye = new MeshPhysicalMaterial({ color: 526086, roughness: 0.08, clearcoat: 1 });
     const whisker = new MeshStandardMaterial({ color: 14210252, transparent: true, opacity: 0.78, side: DoubleSide });
-    rig.userData.ready = hamsterAsset.then((asset2) => {
+    rig.userData.ready = loadHamster().then((asset2) => {
       const model = clone(asset2), joints = [], bones = {};
       model.traverse((child) => {
         if (child.isBone) {
@@ -47039,7 +47174,7 @@ void main() {
         };
         child.material = Array.isArray(child.material) ? child.material.map(material3) : material3(child.material);
       });
-      const box3 = new Box3().setFromObject(model), size = box3.getSize(new Vector3()), center = box3.getCenter(new Vector3()), scale = 0.62 / Math.max(size.x, size.y, size.z);
+      const box3 = hamsterBounds ??= new Box3().setFromObject(model), size = box3.getSize(new Vector3()), center = box3.getCenter(new Vector3()), scale = 0.62 / Math.max(size.x, size.y, size.z);
       model.scale.setScalar(scale);
       model.position.set(-center.x * scale, -box3.min.y * scale, -center.z * scale);
       rig.add(model);
@@ -47079,7 +47214,7 @@ void main() {
     return rig;
   }
   async function residentPortraits(candidates) {
-    await Promise.all([hamsterAsset, hamsterFurReady()]);
+    await Promise.all([loadHamster(), hamsterFurReady()]);
     const rigs = candidates.map((n) => hamster(n.coat));
     await Promise.all(rigs.map((rig) => rig.userData.ready));
     const preview = new Scene(), view = new PerspectiveCamera(32, 1, 0.01, 10), draw = new WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
@@ -47137,7 +47272,7 @@ void main() {
     camera.position.set(13, 15, 17);
     camera.lookAt(0, 0, 1);
     const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: false });
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
     renderer.toneMapping = ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1;
     renderer.shadowMap.enabled = true;
@@ -47146,9 +47281,9 @@ void main() {
     const ambient = new HemisphereLight(16774367, 6714989, 2.4);
     scene.add(ambient);
     const sun = new DirectionalLight(16770237, 3.1);
-    sun.position.set(-16, 13, -9);
+    sun.position.set(-5.5, 5.6, -23);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.mapSize.set(1536, 1536);
     Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 0.5, far: 60 });
     sun.shadow.radius = 2;
     sun.shadow.normalBias = 0.012;
@@ -47208,6 +47343,7 @@ void main() {
       const bulb = new Mesh(new SphereGeometry(0.105, 14, 10), bulbMaterial);
       bulb.position.set(0.41, 1.42, 0);
       const light = new PointLight(16763256, 0, 4.8, 2);
+      light.visible = false;
       light.position.copy(bulb.position);
       const pool = new Mesh(new CircleGeometry(2.05, 32), new MeshBasicMaterial({ map: poolTexture, color: 16769184, transparent: true, opacity: 0, depthWrite: false, blending: AdditiveBlending }));
       pool.rotation.x = -Math.PI / 2;
@@ -47603,6 +47739,12 @@ void main() {
       }
       bubble.classList.toggle("town-outing-speech", actor.id === "main" || actor.id === worldState.outing?.npcId);
       animateTrialResident(rig, t, actor);
+      const rain = worldState.weather?.name === "\u5C0F\u96E8";
+      if (rain && !actor.inside) {
+        poseBone(rig, "RightArm", -0.18);
+        poseBone(rig, "RightForeArm", -0.58);
+      }
+      shelter(rig, actor, rain, t);
     }
     const returnButton = document.createElement("button");
     returnButton.className = "town-room-return";
@@ -48842,11 +48984,11 @@ void main() {
       if (!exhibit) return false;
       clearFocus(false);
       focusedExhibit = index;
-      const bounds = new Box3().setFromObject(exhibit);
-      bounds.getCenter(target);
+      const bounds2 = new Box3().setFromObject(exhibit);
+      bounds2.getCenter(target);
       yaw = facing(activePlace) + (exhibit.userData.hallSide ? Math.PI / 2 : 0);
       pitch = 0.04;
-      distance3 = Math.max(1.2, bounds.getSize(new Vector3()).y / (2 * Math.tan(MathUtils.degToRad(camera.fov / 2))) * 1.65);
+      distance3 = Math.max(1.2, bounds2.getSize(new Vector3()).y / (2 * Math.tan(MathUtils.degToRad(camera.fov / 2))) * 1.65);
       positionCamera();
       window.dispatchEvent(new CustomEvent("town-exhibit-select", { detail: { title: exhibit.userData.hallExhibit } }));
       return true;
@@ -49175,6 +49317,10 @@ void main() {
     new ResizeObserver(resize).observe(host);
     resize();
     function placeLabel(button, point2, occupied, hidden = false, anchored = false) {
+      if (hidden) {
+        if (!button.hidden) button.hidden = true;
+        return;
+      }
       const p = point2.clone().project(camera);
       let x2 = (p.x + 1) * viewWidth / 2, y = (-p.y + 1) * viewHeight / 2;
       button.hidden = hidden || p.z > 1;
@@ -49295,6 +49441,18 @@ void main() {
     const roomBounds = new Map(indoorNames.map((name) => [name, new Box3().setFromObject(placeModels.get(name))]));
     const clock = new Clock(), viewArea = new Frustum(), viewMatrix = new Matrix4();
     let previousTime = 0, lastShadowTime = -Infinity;
+    const lamps = lampBulbs.map(({ light }) => ({ light, point: light.getWorldPosition(new Vector3()) }));
+    const ceilings = indoorNames.map((name) => placeModels.get(name).userData.portal?.light).filter(Boolean).map((light) => ({ light, point: light.getWorldPosition(new Vector3()) }));
+    const lightCenter = new Vector3(Infinity, 0, 0);
+    function updateLocalLights() {
+      const center = firstPerson ? camera.position : target;
+      if (lightCenter.distanceToSquared(center) < 0.25) return;
+      lightCenter.copy(center);
+      for (const lights of [lamps, ceilings]) {
+        lights.sort((a, b) => a.point.distanceToSquared(center) - b.point.distanceToSquared(center));
+        lights.forEach(({ light }, i2) => light.visible = i2 < 3);
+      }
+    }
     function draw() {
       requestAnimationFrame(draw);
       const t = clock.getElapsedTime(), dt = Math.min(0.1, t - previousTime);
@@ -49346,7 +49504,7 @@ void main() {
       } else if (t > hoverUntil || !hoverPointer || drag) hoveredActor = null;
       renderActor(pet, life.actors.get("main"), t);
       const main = life.actors.get("main");
-      updateMeadow(main && !main.inside && worldState.alive !== false && (!firstPerson || jumpHeight < 0.16) ? main.position : null, dt);
+      updateMeadow(main && !main.inside && worldState.alive !== false && (!firstPerson || jumpHeight < 0.16) ? main.position : null, dt, camera.position);
       if (firstPerson && main) updateFirstContext(main.inside || main.place);
       viewArea.setFromProjectionMatrix(viewMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
       roomCache.forEach((indoor, name) => {
@@ -49417,14 +49575,15 @@ void main() {
       }
       roomLabels.forEach(({ button, point: point2 }) => placeLabel(button, point2, occupied, true));
       layoutSpeech();
+      updateLocalLights();
       if (firstPerson) pet.visible = false;
-      if (t - lastShadowTime >= 1 / 30) {
+      if (t - lastShadowTime >= 1 / 10) {
         renderer.shadowMap.needsUpdate = true;
         lastShadowTime = t;
       }
       if (document.body.dataset.townGame !== "open") renderer.render(scene, camera);
     }
-    draw();
+    requestAnimationFrame(draw);
     function applyWorld(next = {}) {
       selectTrialResidents([...next.npcs || [], ...next.offspring || []], next.mainId);
       refreshRegionNames();
@@ -49452,7 +49611,8 @@ void main() {
       sun.color.set(night ? 7968194 : dusk ? 16758383 : 16770237);
       lampBulbs.forEach(({ material: material3, light, pool }) => {
         material3.emissiveIntensity = lampsOn ? night ? 1.8 : 1.6 : 0;
-        light.intensity = lampsOn ? night ? 7 : 7 : 0;
+        pool.visible = lampsOn;
+        light.intensity = lampsOn ? 7 : 0;
         pool.material.opacity = lampsOn ? night ? 0.035 : 0.07 : 0;
       });
       document.body.dataset.townPart = next.part || "";
@@ -49592,8 +49752,18 @@ void main() {
       return { x: r.left + (v.x + 1) * r.width / 2, y: r.top + (1 - v.y) * r.height / 2 };
     }), loaded: room.userData.hallExhibits.filter((o) => o.material.userData.loaded).length, fallback: room.userData.hallExhibits.filter((o) => o.material.userData.fallback).length } : null, life: life.inspect(), firstPerson, playerCamera: { yaw: playerYaw, pitch: playerPitch, jumpHeight, eyeHeight: camera.position.y }, seated: !!life.actors.get("main")?.seated, petY: pet.position.y, cemeteryView: activePlace === "\u5893\u5730", cemeteryMemorialNames: placeModels.get("\u5893\u5730").userData.memorialNames, memorialWall: { page: placeModels.get("\u5893\u5730").userData.wallPage, pages: placeModels.get("\u5893\u5730").userData.wallPages, names: placeModels.get("\u5893\u5730").userData.wallNames }, townRadius: 18, cottageModel: true, plazaArea: placeModels.get("\u4E2D\u5FC3\u5E7F\u573A").userData.footprint, gardenArea: placeModels.get("\u5C0F\u83DC\u56ED").userData.footprint, celebration: worldState.celebration || null, cakeVisible: placeModels.get("\u4E2D\u5FC3\u5E7F\u573A").userData.cake.visible, birthdayHats: [["main", pet], ...residents.map((n) => [n.lifeId, n.rig]), ...[...pups.values()].map((p) => [p.data.id, p.rig])].filter(([id, rig]) => rig.userData.birthdayHat?.visible).map(([id]) => id), pups: [...pups.values()].map((p) => ({ id: p.data.id, scale: p.rig.scale.x, visible: p.rig.visible, loaded: !!p.rig.userData.loaded })), activePlace, focusedResident, focusedPup, trackedSubject, interiorVisible: room.visible, petVisible: pet.visible, visibleResidentCount: residents.filter((n) => n.rig.visible).length, streetLampCount: lampBulbs.length, litStreetLampCount: lampBulbs.filter((item) => item.light.intensity > 0).length, lampPositions, furniture: roomLabels.map((x2) => x2.button.textContent), camera: { yaw, pitch, distance: distance3, target: target.toArray() }, npcCount: residents.filter((n) => n.rig.userData.loaded).length, petLoaded: !!pet.userData.loaded, jointCount: pet.userData.joints?.length || 0, gaitBoneCount: Object.keys(pet.userData.bones || {}).filter((name) => /Arm|Leg|Hand|Foot|Spine|Neck|Head/.test(name)).length, armTucked: pet.userData.armTucked, forepawSpan: pet.userData.forepawSpan, gaitSample: pet.userData.gaitSample, petHeight: new Box3().setFromObject(pet).getSize(new Vector3()).y, modelTrials: residents.filter((n) => n.rig.userData.trialRequested).map((n) => ({ id: n.lifeId, variant: n.rig.userData.modelTrial?.variant, loaded: !!n.rig.userData.modelTrial, clip: n.rig.userData.modelTrial?.current, error: n.rig.userData.trialError || null })), positions: residents.map((n) => n.rig.position.toArray()) }) };
   }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
-  else init();
+  function enterScene() {
+    if (window.TownApp || document.body.dataset.currentPanel !== "town") return;
+    panelObserver.disconnect();
+    init();
+    window.dispatchEvent(new Event("town-scene-ready"));
+  }
+  var panelObserver = new MutationObserver(() => {
+    if (document.body.dataset.currentPanel !== "town") return;
+    requestAnimationFrame(() => requestAnimationFrame(enterScene));
+  });
+  panelObserver.observe(document.body, { attributes: true, attributeFilter: ["data-current-panel"] });
+  enterScene();
 })();
 /*! Bundled license information:
 
