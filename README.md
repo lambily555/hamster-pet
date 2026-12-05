@@ -150,3 +150,7 @@ v1.6.25 修复自动检查未启动的问题。Windows 安装版和可写目录�
 从 v1.6.21 起，单文件便携版每次启动使用独立的临时目录，避免重复打开时清除正在运行的素材。
 
 小镇三款仓鼠模型均使用左右腿交替的步态。两款新模型使用独立髋部、小腿和脚部关节。
+
+### 手机端构建
+
+Android 和 iOS 使用与 Windows 相同的小镇资源。Android 源码需要 JDK 21 和 Android SDK 36。进入 mobile 后安装依赖并运行 pnpm sync，再在 android 目录运行 Gradle 的 assembleDebug 生成测试 APK。iOS 工程可在 macOS 的 Xcode 中构建，安装到真机需要 Apple 签名。

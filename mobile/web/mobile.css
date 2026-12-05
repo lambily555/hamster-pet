@@ -1,0 +1,37 @@
+/* Included only in the native mobile build. */
+html{height:100%;-webkit-text-size-adjust:100%;overscroll-behavior:none}
+body:has(#mobileControls){padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+body:has(#mobileControls) .shell,body:has(#mobileControls) main{height:100dvh;min-height:0}
+button,select,input{touch-action:manipulation}
+#townScene canvas{touch-action:none}
+.shortcut-settings,.effect-switch:has(#keyboardReaction),.effect-switch:has(#idleWheel),.settings-delay{display:none!important}
+#mobileControls{display:none;position:fixed;inset:0;pointer-events:none;z-index:110}
+body[data-current-panel="town"] #mobileControls{display:block}
+#mobileControls button{pointer-events:auto;touch-action:none;min-width:44px;height:44px;border:1px solid #849789;background:#f6faede6;color:#344c3a;border-radius:16px;font-size:21px;user-select:none}
+.mobile-movement,.mobile-actions,.mobile-zoom{position:absolute;display:flex;gap:7px;bottom:max(15px,env(safe-area-inset-bottom))}
+.mobile-movement{left:max(15px,env(safe-area-inset-left));display:grid;grid-template-columns:repeat(3,44px)}
+.mobile-movement button:first-child{grid-column:2}.mobile-movement button:nth-child(2){grid-column:1}
+.mobile-actions{right:max(15px,env(safe-area-inset-right))}.mobile-zoom{right:15px;bottom:80px}
+body:not([data-town-view="first-person"]) .mobile-movement,body:not([data-town-view="first-person"]) .mobile-actions,body[data-town-view="first-person"] .mobile-zoom{display:none}
+#mobileCompanion{position:fixed;right:10px;bottom:10px;width:310px;height:350px;border:0;z-index:200;background:transparent}
+#mobileCompanionClose{position:fixed;right:15px;bottom:320px;z-index:201;width:44px;height:40px;border-radius:20px;border:1px solid #aab9a3;background:#fffaf0;font-size:24px}
+#mobileCompanion[hidden]+#mobileCompanionClose{display:none}
+#mobileRotate{display:none}
+@media(orientation:portrait){#mobileRotate{display:grid;position:fixed;inset:0;z-index:9999;place-items:center;padding:30px;background:#f7f1e8;color:#3e5145;text-align:center}}
+@media(orientation:landscape) and (max-height:600px){
+ main{padding:12px 20px!important}main>header{min-height:56px!important;height:auto!important;padding:8px 14px!important}
+ .page-heading h2,.feature-intro{display:none!important}.header-actions{gap:8px!important}
+ .header-actions button,.corner-actions button{min-height:38px;padding:7px 10px!important;font-size:12px!important}
+ .feature-hamster.active{min-height:260px!important;height:calc(100dvh - 80px)!important;padding:0!important}.hamster-stage{min-height:0!important;height:100%!important}
+ .photo-map{height:100%!important;max-height:300px!important;min-height:0!important;width:360px!important;max-width:65vw!important;margin:auto!important}
+ .photo-map .hamster-tile b{opacity:1!important;font-size:12px!important}.stage-note{display:none!important}.grid{gap:10px!important}.card{padding:14px!important}
+ .unified-settings.active{max-height:calc(100dvh - 65px)!important;overflow:auto!important}
+ .town-toolbar{top:8px!important;left:12px!important;right:12px!important}.town-toolbar h3{font-size:17px!important}.town-kicker{font-size:9px!important}
+ .town-info-stack{width:280px!important;max-width:45vw!important;right:0!important}.town-clock{gap:8px!important;font-size:12px!important}.town-clock b{font-size:12px!important}.town-birth-ticker{font-size:11px!important}
+ .town-status{top:42px!important;left:12px!important;gap:3px!important;grid-template-columns:repeat(4,74px)!important;max-width:310px!important}.town-status span{padding:4px 5px!important;font-size:10px!important}.town-status b{font-size:11px!important}
+ .town-cards{bottom:10px!important;right:70px!important;gap:5px!important}.town-cards button{padding:8px!important;min-height:40px;font-size:11px!important}.town-place{display:none!important}
+ .town-overlay{top:10px!important;bottom:10px!important;right:max(12px,env(safe-area-inset-right))!important;max-height:calc(100dvh - 20px)!important;width:min(430px,70vw)!important;overflow:auto!important;z-index:150!important}
+ .town-context-actions{gap:8px!important}.town-task{padding:10px!important}.town-player-tools{bottom:65px!important;right:12px!important}
+ body[data-current-panel="town"] #backHome{bottom:10px!important;left:12px!important;padding:10px!important;font-size:12px!important}
+ body[data-town-view="first-person"] #backHome{display:none!important}body[data-town-view="first-person"] .town-cards{bottom:116px!important;right:12px!important}
+}

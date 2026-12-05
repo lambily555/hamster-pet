@@ -1,0 +1,22 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
+const root=path.resolve(__dirname,'../..'),source=fs.readFileSync(path.join(root,'mobile/www/src/bridge.js'),'utf8');
+const storage=new Map(),context={console,Date,AbortSignal,URL,queueMicrotask,fetch,document:{querySelector:()=>null},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)}};
+context.window=context;context.parent=context;context.PetIdentity=require(path.join(root,'src/pet-identity.js'));
+vm.createContext(context);vm.runInContext(source,context);
+(async()=>{
+ const api=context.petAPI;
+ await api.saveSettings({hunger:20,mood:60,interfaceLanguage:'en'});
+ const fed=await api.feed('leaf',2);assert.equal(fed.hunger,36);
+ api.recordActivity('interaction');
+ const overview=await api.getOverview();assert.equal(overview.day.feeds,2);assert.equal(overview.day.interactions,1);assert.equal(overview.diary.stats.feeds,2);
+ const chat=await api.chat('hello');assert.equal(chat.ok,true);assert.ok(!/[\u3400-\u9fff]/.test(chat.reply));
+ await api.renameAction('sleep','Nap');assert.equal((await api.getSettings()).actionNames.sleep,'Nap');
+ await api.clearChat();assert.equal((await api.getSettings()).chatHistory.length,0);
+ assert.equal(JSON.parse(storage.get('hamster-mobile-settings')).hunger,36);
+ const version=require(path.join(root,'package.json')).version;assert.equal(require(path.join(root,'mobile/www/version.json')).version,version);
+ assert.ok(!fs.existsSync(path.join(root,'mobile/www/src/main.js')));
+ assert.ok(!source.includes("require('electron')"));
+ assert.match(fs.readFileSync(path.join(root,'mobile/android/app/src/main/AndroidManifest.xml'),'utf8'),/sensorLandscape/);
+ assert.doesNotMatch(fs.readFileSync(path.join(root,'mobile/ios/App/App/Info.plist'),'utf8'),/UIInterfaceOrientationPortrait/);
+ console.log('PASS mobile shared feed/chat/diary storage, version and landscape');
+})().catch(e=>{console.error(e);process.exitCode=1;});

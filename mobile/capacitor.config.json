@@ -1,0 +1,8 @@
+{
+  "appId": "com.tuantuan.desktop.pet",
+  "appName": "Hamster Pet",
+  "webDir": "www",
+  "backgroundColor": "#f7f1e8",
+  "plugins": { "CapacitorHttp": { "enabled": true } },
+  "ios": { "contentInset": "never" }
+}
