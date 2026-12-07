@@ -39896,6 +39896,24 @@ void main() {
   var bounds = /* @__PURE__ */ new WeakMap();
   var modelPaths = { mint: "../assets/models/mint-hamster/hamster-rigged.glb", sketchfab: "../assets/models/sketchfab-hamster/hamster-rigged.glb" };
   var trialIds = /* @__PURE__ */ new Map();
+  var modelJobs = [];
+  function queueResidentModel(prepare) {
+    return new Promise((resolve, reject) => {
+      modelJobs.push(() => {
+        try {
+          resolve(prepare());
+        } catch (error2) {
+          reject(error2);
+        }
+      });
+      if (modelJobs.length === 1) requestAnimationFrame(prepareResidentModel);
+    });
+  }
+  function prepareResidentModel() {
+    modelJobs[0]();
+    modelJobs.shift();
+    if (modelJobs.length) requestAnimationFrame(prepareResidentModel);
+  }
   function selectTrialResidents(npcs = [], mainId) {
     const living = npcs.filter((n) => n.id && n.id !== mainId && n.alive !== false && !n.transferredToMain);
     const next = /* @__PURE__ */ new Map(), counts = { mint: 0, sketchfab: 0 };
@@ -39939,7 +39957,7 @@ void main() {
     if (!variant || rig.userData.trialLoading || rig.userData.trialError?.variant === variant) return;
     rig.userData.trialLoading = variant;
     if (!assets.has(variant)) assets.set(variant, new GLTFLoader().loadAsync(modelPaths[variant]));
-    Promise.all([assets.get(variant), rig.userData.ready]).then(([gltf]) => {
+    Promise.all([assets.get(variant), rig.userData.ready]).then(([gltf]) => queueResidentModel(() => {
       if (rig.userData.forestDisposed || rig.userData.trialRequested !== variant) return;
       const previous = rig.userData.modelTrial, model = clone(gltf.scene), original = previous?.original || rig.userData.model;
       model.traverse((o) => {
@@ -39962,7 +39980,7 @@ void main() {
       const mixer = new AnimationMixer(model);
       rig.userData.modelTrial = { variant, model, original, mixer, actions: Object.fromEntries(gltf.animations.map((clip) => [clip.name, mixer.clipAction(clip)])), current: null, lastTime: null };
       delete rig.userData.trialError;
-    }).catch((error2) => {
+    })).catch((error2) => {
       rig.userData.trialError = { variant, message: String(error2) };
       console.warn("Resident trial unavailable; keeping original hamster.", error2);
     }).finally(() => {
@@ -47157,7 +47175,7 @@ void main() {
     setHamsterCoat(rig, coat);
     const eye = new MeshPhysicalMaterial({ color: 526086, roughness: 0.08, clearcoat: 1 });
     const whisker = new MeshStandardMaterial({ color: 14210252, transparent: true, opacity: 0.78, side: DoubleSide });
-    rig.userData.ready = loadHamster().then((asset2) => {
+    rig.userData.ready = loadHamster().then((asset2) => queueResidentModel(() => {
       const model = clone(asset2), joints = [], bones = {};
       model.traverse((child) => {
         if (child.isBone) {
@@ -47208,7 +47226,7 @@ void main() {
       rig.userData.forepawSpan = forepawSpan;
       rig.userData.loaded = true;
       document.querySelector("#townScene").dataset.model = "loaded";
-    }).catch(() => {
+    })).catch(() => {
       document.querySelector("#townActivity").textContent = "\u9F20\u9F20\u6A21\u578B\u52A0\u8F7D\u5931\u8D25\uFF0C\u8BF7\u8FD4\u56DE\u540E\u91CD\u65B0\u8FDB\u5165\u3002";
     });
     return rig;
@@ -47272,7 +47290,9 @@ void main() {
     camera.position.set(13, 15, 17);
     camera.lookAt(0, 0, 1);
     const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: false });
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
+    const maxPixelRatio = Math.min(devicePixelRatio, 1.25);
+    let renderRatio = Math.min(0.9, maxPixelRatio), frameAverage = 32, nextRatioCheck = 0;
+    renderer.setPixelRatio(renderRatio);
     renderer.toneMapping = ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1;
     renderer.shadowMap.enabled = true;
@@ -49581,7 +49601,18 @@ void main() {
         renderer.shadowMap.needsUpdate = true;
         lastShadowTime = t;
       }
-      if (document.body.dataset.townGame !== "open") renderer.render(scene, camera);
+      if (document.body.dataset.townGame !== "open") {
+        frameAverage = frameAverage * 0.9 + dt * 1e3 * 0.1;
+        if (t >= nextRatioCheck) {
+          nextRatioCheck = t + 2;
+          const ratio = MathUtils.clamp(renderRatio + (frameAverage > 30 ? -0.15 : frameAverage < 20 ? 0.1 : 0), 0.65, maxPixelRatio);
+          if (Math.abs(ratio - renderRatio) > 0.01) {
+            renderRatio = ratio;
+            renderer.setPixelRatio(renderRatio);
+          }
+        }
+        renderer.render(scene, camera);
+      }
     }
     requestAnimationFrame(draw);
     function applyWorld(next = {}) {

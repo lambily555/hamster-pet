@@ -3,7 +3,7 @@ import {createTownSky} from './town-sky.js';
 import {createTownMeadow} from './town-meadow.js';
 import {installKnowledgeForest,createKnowledgeForestLandscape} from './knowledge-forest.js';
 import './town-phone-model.js';
-import {selectTrialResidents,applyTrialResident,animateTrialResident} from './town-resident-models.js';
+import {selectTrialResidents,applyTrialResident,animateTrialResident,queueResidentModel} from './town-resident-models.js';
 import {createBoundaryTrees} from './town-trees.js';
 import {applyBuildingSurface,finishBuildingSurfaces} from './town-surfaces.js';
 import {worldMaterial,applyWorldSurface,finishWorldSurfaces} from './town-world-surfaces.js';
@@ -100,7 +100,7 @@ function hamster(coat='three-line') {
   setHamsterCoat(rig,coat);
   const eye=new THREE.MeshPhysicalMaterial({color:0x080706,roughness:.08,clearcoat:1});
   const whisker=new THREE.MeshStandardMaterial({color:0xd8d4cc,transparent:true,opacity:.78,side:THREE.DoubleSide});
-  rig.userData.ready=loadHamster().then(asset=>{
+  rig.userData.ready=loadHamster().then(asset=>queueResidentModel(()=>{
     const model=clone(asset),joints=[],bones={};
     model.traverse(child=>{if(child.isBone){const name=child.name.startsWith('mixamorig')&&!child.name.startsWith('mixamorig:')?child.name.replace(/^mixamorig/,'mixamorig:'):child.name;bones[name]={bone:child,base:child.quaternion.clone()};if(/Arm|Leg|Hand|Foot/.test(name))joints.push(bones[name])}if(!child.isMesh)return;child.castShadow=true;child.receiveShadow=true;
       const material=original=>{const name=(child.name+' '+(original?.name||'')).toLowerCase();return name.includes('eye')?eye:name.includes('hige')||name.includes('whisk')?whisker:furMaterial(rig.userData.coat,rig.userData.furAge||0)};
@@ -116,7 +116,7 @@ function hamster(coat='three-line') {
     const leftHand=bones['mixamorig:LeftHand']?.bone,rightHand=bones['mixamorig:RightHand']?.bone,forepawSpan=leftHand&&rightHand?leftHand.getWorldPosition(new THREE.Vector3()).distanceTo(rightHand.getWorldPosition(new THREE.Vector3())):null;
     rig.userData.joints=joints;rig.userData.bones=bones;rig.userData.model=model;rig.userData.modelBase=model.rotation.clone();rig.userData.armTucked=true;rig.userData.forepawSpan=forepawSpan;rig.userData.loaded=true;
     document.querySelector('#townScene').dataset.model='loaded';
-  }).catch(()=>{document.querySelector('#townActivity').textContent='鼠鼠模型加载失败，请返回后重新进入。'});
+  })).catch(()=>{document.querySelector('#townActivity').textContent='鼠鼠模型加载失败，请返回后重新进入。'});
   return rig;
 }
 
@@ -133,7 +133,7 @@ function init() {
   const host=document.querySelector('#townScene'),canvas=host?.querySelector('canvas'); if(!host||!canvas)return;
   const scene=new THREE.Scene(); scene.background=new THREE.Color(0xbacfe2); scene.fog=new THREE.Fog(0xbacfe2,27,104);
   const camera=new THREE.PerspectiveCamera(38,1,.1,240); camera.position.set(13,15,17);camera.lookAt(0,0,1);
-  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
+  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});const maxPixelRatio=Math.min(devicePixelRatio,1.25);let renderRatio=Math.min(.9,maxPixelRatio),frameAverage=32,nextRatioCheck=0;renderer.setPixelRatio(renderRatio);renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
   const ambient=new THREE.HemisphereLight(0xfff4df,0x66766d,2.4);scene.add(ambient);const sun=new THREE.DirectionalLight(0xffe4bd,3.1);sun.position.set(-5.5,5.6,-23);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);Object.assign(sun.shadow.camera,{left:-20,right:20,top:20,bottom:-20,near:.5,far:60});sun.shadow.radius=2;sun.shadow.normalBias=.012;sun.shadow.bias=-.00015;scene.add(sun);const updateSky=createTownSky(scene,sun);const pmrem=new THREE.PMREMGenerator(renderer),environment=new RoomEnvironment();scene.environment=pmrem.fromScene(environment,.04).texture;scene.environmentIntensity=.25;environment.dispose();pmrem.dispose();
   const ground=new THREE.Mesh(new THREE.CylinderGeometry(18,18.5,.65,64),worldMaterial('grass',0x78a14d));ground.position.y=-.35;ground.receiveShadow=true;applyWorldSurface(ground,'grass');const earth=worldMaterial('soil',0x947a59);ground.material=[earth,ground.material,earth];scene.add(ground);
   const pathMat=worldMaterial('gravel',0xd6bc92);
@@ -407,7 +407,15 @@ function init() {
     speech.classList.toggle('town-outing-speech',!!worldState.outing&&(focusedPup===worldState.outing.npcId||residents[focusedResident]?.lifeId===worldState.outing.npcId));const outingNpc=worldState.outing?.status==='ready'?life.actors.get(worldState.outing.npcId):null;outingMarker.hidden=!outingNpc||document.body.dataset.townDialogue==='active';if(outingNpc){const point=actorWorldPoint(outingNpc);point.y+=.62;const projected=point.clone().project(camera);outingMarker.hidden=outingMarker.hidden||projected.z>1||projected.z< -1||Math.abs(projected.x)>1||Math.abs(projected.y)>1;if(!outingMarker.hidden){outingMarker.style.left=(projected.x+1)*viewWidth/2+'px';outingMarker.style.top=(1-projected.y)*viewHeight/2+'px'}}
     roomLabels.forEach(({button,point})=>placeLabel(button,point,occupied,true));
     layoutSpeech();
-    updateLocalLights();if(firstPerson)pet.visible=false;if(t-lastShadowTime>=1/10){renderer.shadowMap.needsUpdate=true;lastShadowTime=t}if(document.body.dataset.townGame!=='open')renderer.render(scene,camera);
+    updateLocalLights();if(firstPerson)pet.visible=false;if(t-lastShadowTime>=1/10){renderer.shadowMap.needsUpdate=true;lastShadowTime=t}if(document.body.dataset.townGame!=='open'){
+      frameAverage=frameAverage*.9+dt*1000*.1;
+      if(t>=nextRatioCheck){
+        nextRatioCheck=t+2;
+        const ratio=THREE.MathUtils.clamp(renderRatio+(frameAverage>30?-.15:frameAverage<20?.10:0),.65,maxPixelRatio);
+        if(Math.abs(ratio-renderRatio)>.01){renderRatio=ratio;renderer.setPixelRatio(renderRatio)}
+      }
+      renderer.render(scene,camera);
+    }
   }requestAnimationFrame(draw);
 
   function applyWorld(next={}){

@@ -315,6 +315,7 @@ app.whenReady().then(() => {
   loadSettings();
   if (process.env.PET_CAPTURE_FORM) settings.petForm = process.env.PET_CAPTURE_FORM;
   if (process.env.PET_CAPTURE_OUTFIT) settings.outfit = process.env.PET_CAPTURE_OUTFIT;
+  if (!process.env.PET_POSITION_TEST_PATH) createControlWindow();
   createWindow();
   if (process.env.PET_POSITION_TEST_PATH) {
     win.webContents.once('did-finish-load', () => setTimeout(async () => {
@@ -364,7 +365,6 @@ app.whenReady().then(() => {
     }, 500));
     return;
   }
-  createControlWindow();
   if (process.env.DASHBOARD_CAPTURE_PATH) {
     win.hide();
     controlWin.webContents.once('did-finish-load', () => setTimeout(async () => {

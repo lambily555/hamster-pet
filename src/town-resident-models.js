@@ -6,6 +6,21 @@ import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js';
 const assets=new Map(),bounds=new WeakMap();
 const modelPaths={mint:'../assets/models/mint-hamster/hamster-rigged.glb',sketchfab:'../assets/models/sketchfab-hamster/hamster-rigged.glb'};
 let trialIds=new Map();
+// Prepare at most one resident between paints so model arrivals do not block input.
+const modelJobs=[];
+export function queueResidentModel(prepare){
+  return new Promise((resolve,reject)=>{
+    modelJobs.push(()=>{
+      try{resolve(prepare())}catch(error){reject(error)}
+    });
+    if(modelJobs.length===1)requestAnimationFrame(prepareResidentModel);
+  });
+}
+function prepareResidentModel(){
+  modelJobs[0]();
+  modelJobs.shift();
+  if(modelJobs.length)requestAnimationFrame(prepareResidentModel);
+}
 export function selectTrialResidents(npcs=[],mainId){
   const living=npcs.filter(n=>n.id&&n.id!==mainId&&n.alive!==false&&!n.transferredToMain);
   const next=new Map(),counts={mint:0,sketchfab:0};
@@ -33,7 +48,7 @@ export function applyTrialResident(rig,resident){
   if(!variant||rig.userData.trialLoading||rig.userData.trialError?.variant===variant)return;
   rig.userData.trialLoading=variant;
   if(!assets.has(variant))assets.set(variant,new GLTFLoader().loadAsync(modelPaths[variant]));
-  Promise.all([assets.get(variant),rig.userData.ready]).then(([gltf])=>{
+  Promise.all([assets.get(variant),rig.userData.ready]).then(([gltf])=>queueResidentModel(()=>{
     if(rig.userData.forestDisposed||rig.userData.trialRequested!==variant)return;
     const previous=rig.userData.modelTrial,model=clone(gltf.scene),original=previous?.original||rig.userData.model;
     model.traverse(o=>{if(o.isMesh){o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();o.castShadow=true;o.receiveShadow=true;}});
@@ -47,7 +62,7 @@ export function applyTrialResident(rig,resident){
     const mixer=new THREE.AnimationMixer(model);
     rig.userData.modelTrial={variant,model,original,mixer,actions:Object.fromEntries(gltf.animations.map(clip=>[clip.name,mixer.clipAction(clip)])),current:null,lastTime:null};
     delete rig.userData.trialError;
-  }).catch(error=>{rig.userData.trialError={variant,message:String(error)};console.warn('Resident trial unavailable; keeping original hamster.',error)}).finally(()=>{rig.userData.trialLoading=null});
+  })).catch(error=>{rig.userData.trialError={variant,message:String(error)};console.warn('Resident trial unavailable; keeping original hamster.',error)}).finally(()=>{rig.userData.trialLoading=null});
 }
 export function animateTrialResident(rig,time,actor={}){
   const trial=rig.userData.modelTrial;
