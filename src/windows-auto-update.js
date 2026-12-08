@@ -64,14 +64,25 @@ function startAutomaticUpdates({app,net,powerMonitor,canRestart}){
   let pending,working=false;
   const log=path.join(app.getPath('userData'),'auto-update.log');
   const attemptFile=path.join(app.getPath('userData'),'auto-update-attempt.json');
+  async function lookup(){
+    try{
+      const response=await net.fetch('https://api.github.com/repos/lambily555/hamster-pet/releases/latest',{signal:AbortSignal.timeout(20000)});
+      if(!response.ok)throw Error('Release lookup: '+response.status);
+      return await response.json();
+    }catch{
+      const response=await net.fetch(repository+'/releases/latest',{signal:AbortSignal.timeout(20000)});
+      const tag=/^https:\/\/github\.com\/lambily555\/hamster-pet\/releases\/tag\/(v\d+\.\d+\.\d+)$/.exec(response.url)?.[1];
+      if(!response.ok||!tag)throw Error('Release fallback: '+response.status);
+      await response.body?.cancel();
+      return {tag_name:tag,fromReleasePage:true};
+    }
+  }
   async function check(){
     if(working||pending)return;
     working=true;
     let file;
     try{
-      const response=await net.fetch('https://api.github.com/repos/lambily555/hamster-pet/releases/latest',{signal:AbortSignal.timeout(20000)});
-      if(!response.ok)throw Error('Release lookup: '+response.status);
-      const release=await response.json();
+      const release=await lookup();
       await fsp.appendFile(log,new Date().toISOString()+' current='+app.getVersion()+' latest='+release.tag_name+'\n').catch(()=>{});
       if(release.draft||release.prerelease||!newer(release.tag_name,app.getVersion()))return;
       const version=release.tag_name.replace(/^v/,'');
@@ -80,8 +91,15 @@ function startAutomaticUpdates({app,net,powerMonitor,canRestart}){
       const name='hamster-pet-'+(portable?'portable':'setup')+'-'+version+'.exe';
       const url=repository+'/releases/download/v'+version+'/'+name;
       const asset=release.assets?.find(item=>item.name===name&&item.browser_download_url===url&&item.state==='uploaded');
-      const digest=/^sha256:([a-f0-9]{64})$/i.exec(asset?.digest||'')?.[1];
-      if(!digest||!Number.isSafeInteger(asset.size)||asset.size<1000000||asset.size>limit)throw Error('Missing verified release artifact');
+      let digest=/^sha256:([a-f0-9]{64})$/i.exec(asset?.digest||'')?.[1];
+      let expectedSize=asset?.size;
+      if(release.fromReleasePage){
+        const checksum=await net.fetch(repository+'/releases/download/v'+version+'/SHA256SUMS.txt',{signal:AbortSignal.timeout(20000)});
+        if(!checksum.ok)throw Error('Release checksums: '+checksum.status);
+        const entries=(await checksum.text()).replace(/^\uFEFF/,'').trim().split(/\r?\n/);
+        digest=entries.map(line=>/^([a-f0-9]{64})\s+(.+)$/i.exec(line)).find(entry=>entry?.[2]===name)?.[1];
+      }
+      if(!digest||(!release.fromReleasePage&&(!Number.isSafeInteger(expectedSize)||expectedSize<1000000||expectedSize>limit)))throw Error('Missing verified release artifact');
       const directory=portable?path.dirname(target):os.tmpdir();
       file=path.join(directory,'.hamster-update-'+require('node:crypto').randomUUID()+'.exe');
       const binary=await net.fetch(url,{signal:AbortSignal.timeout(20*60*1000)});
@@ -90,11 +108,11 @@ function startAutomaticUpdates({app,net,powerMonitor,canRestart}){
       await pipeline(Readable.fromWeb(binary.body),new Transform({
         transform(chunk,encoding,callback){
           bytes+=chunk.length;
-          if(bytes>asset.size)return callback(Error('Update exceeds declared size'));
+          if(bytes>(expectedSize??limit))return callback(Error('Update exceeds declared size'));
           hash.update(chunk);callback(null,chunk);
         }
       }),fs.createWriteStream(file,{flags:'wx'}));
-      if(bytes!==asset.size||hash.digest('hex')!==digest.toLowerCase())throw Error('Update hash or length mismatch');
+      if(bytes<1000000||(expectedSize!==undefined&&bytes!==expectedSize)||hash.digest('hex')!==digest.toLowerCase())throw Error('Update hash or length mismatch');
       pending={file,digest,version};file=null;
     }catch(error){
       await fsp.appendFile(log,new Date().toISOString()+' '+error.message+'\n').catch(()=>{});
@@ -105,12 +123,13 @@ function startAutomaticUpdates({app,net,powerMonitor,canRestart}){
   }
   const kickoff=setTimeout(check,30000);kickoff.unref();
   const schedule=setInterval(check,6*60*60*1000);schedule.unref();
-  const apply=setInterval(()=>{
-    if(!pending||!canRestart()||powerMonitor.getSystemIdleTime()<180)return;
+  let handingOff=false;
+  function applyPending(){
+    if(!pending||handingOff)return false;
     const update=pending;
     try{fs.writeFileSync(attemptFile,JSON.stringify({version:update.version,at:Date.now()}));}
-    catch{return;}
-    pending=null;
+    catch{return false;}
+    pending=null;handingOff=true;
     const command=Buffer.from(applyUpdate,'utf16le').toString('base64');
     const helper=spawn(path.join(process.env.SystemRoot||'C:\\Windows','System32','WindowsPowerShell','v1.0','powershell.exe'),
       ['-NoProfile','-NonInteractive','-EncodedCommand',command],{
@@ -119,9 +138,12 @@ function startAutomaticUpdates({app,net,powerMonitor,canRestart}){
           SHUSHU_UPDATE_PID:String(process.pid),SHUSHU_UPDATE_HASH:update.digest,
           SHUSHU_UPDATE_PORTABLE:portable?'1':'0',SHUSHU_UPDATE_LOG:log}
       });
-    helper.once('error',()=>{pending=update});
+    helper.once('error',()=>{handingOff=false;pending=update});
     helper.once('spawn',()=>{helper.unref();app.quit()});
-  },15000);apply.unref();
+    return true;
+  }
+  const apply=setInterval(()=>{if(canRestart()&&powerMonitor.getSystemIdleTime()>=180)applyPending()},15000);apply.unref();
+  app.on?.('before-quit',event=>{if(applyPending())event.preventDefault()});
   app.once('will-quit',()=>{clearTimeout(kickoff);clearInterval(schedule);clearInterval(apply);if(pending)fs.rmSync(pending.file,{force:true});});
 }
 module.exports={startAutomaticUpdates};

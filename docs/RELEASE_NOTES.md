@@ -1,3 +1,8 @@
+## v1.6.32
+
+- Windows 自动更新支持 API 查询失败后的备用下载，以及在退出时应用已校验更新。
+- Windows updates fall back to the release page and apply verified downloads on quit.
+
 ## v1.6.31
 
 - 从世界地图进入小镇时完整展示地台和建筑，招募入口保留在按钮及手机通知。
