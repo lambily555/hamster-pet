@@ -35729,117 +35729,6 @@ void main() {
     return horizon;
   }
 
-  // src/world-map.js
-  function showWorld(buildTerrain, choose) {
-    const layer = document.createElement("section");
-    layer.id = "worldMap";
-    layer.dataset.i18nUser = "";
-    layer.innerHTML = '<canvas></canvas><button class="world-back"></button>';
-    document.body.append(layer);
-    const canvas = layer.firstChild, renderer = new WebGLRenderer({ canvas, antialias: true });
-    const scene = new Scene(), camera = new PerspectiveCamera(55, 1, 0.1, 380);
-    scene.background = new Color(12242914);
-    scene.fog = new Fog(12967150, 92, 230);
-    const sun = new DirectionalLight(16773073, 2);
-    sun.position.set(-25, 45, 18);
-    scene.add(sun, new HemisphereLight(16776683, 11585198, 2));
-    createTownSky(scene, sun)();
-    scene.add(createTownHorizon(true));
-    buildTerrain(scene);
-    const regions = [["\u9F20\u9F20\u5C0F\u9547", 0, 0, 18, "town"], ["\u77E5\u8BC6\u68EE\u6797", 0, -47, 16, "forest"], ["\u5976\u519C\u9547", -28, 0, 0], ["\u672A\u77E5\u533A\u57DF", 28, 0, 0]];
-    for (const [name, , , , id] of regions) {
-      const label = document.createElement(id ? "button" : "span");
-      label.textContent = window.TownI18n.t(name);
-      label.className = "world-region";
-      if (id) {
-        label.dataset.region = id;
-        label.onclick = () => go(id);
-      }
-      layer.append(label);
-    }
-    let yaw = -0.34, pitch = 0.32, zoom = 1, drag, frame;
-    const center = new Vector3(0, 0.8, -18), labels = layer.querySelectorAll(".world-region");
-    function paint() {
-      frame = 0;
-      const w = layer.clientWidth, h = layer.clientHeight;
-      if (!w || !h) return;
-      if (canvas.width !== w || canvas.height !== h) renderer.setSize(w, h, false);
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-      camera.position.setFromSphericalCoords(78 * Math.max(1, 1.22 / camera.aspect) / zoom, Math.PI / 2 - pitch, yaw).add(center);
-      camera.lookAt(center);
-      renderer.render(scene, camera);
-      regions.forEach(([, x2, z], i2) => {
-        const p = new Vector3(x2, 3, z).project(camera);
-        labels[i2].style.left = (1 + p.x) * w / 2 + "px";
-        labels[i2].style.top = (1 - p.y) * h / 2 + "px";
-      });
-    }
-    function refresh() {
-      if (!frame) frame = requestAnimationFrame(paint);
-    }
-    function go(id) {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("resize", refresh);
-      window.removeEventListener("keydown", key2);
-      const geometries = /* @__PURE__ */ new Set(), materials3 = /* @__PURE__ */ new Set();
-      scene.traverse((object) => {
-        if (object.geometry) geometries.add(object.geometry);
-        if (object.material) for (const material3 of [object.material].flat()) materials3.add(material3);
-        if (object.isInstancedMesh) object.dispose();
-      });
-      geometries.forEach((geometry) => geometry.dispose());
-      materials3.forEach((material3) => material3.dispose());
-      renderer.dispose();
-      renderer.forceContextLoss();
-      layer.remove();
-      choose(id);
-    }
-    function key2(e) {
-      if (e.key === "Escape") go("home");
-    }
-    const back = layer.querySelector(".world-back");
-    back.textContent = window.TownI18n.t("\u2190 \u8FD4\u56DE\u684C\u9762\u4E3B\u9875");
-    back.onclick = () => go("home");
-    canvas.oncontextmenu = (e) => e.preventDefault();
-    canvas.onpointerdown = (e) => {
-      canvas.setPointerCapture(e.pointerId);
-      drag = { x: e.clientX, y: e.clientY, yaw, pitch, center: center.clone(), pan: e.button === 2 };
-    };
-    canvas.onpointermove = (e) => {
-      if (!drag) return;
-      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-      if (Math.hypot(dx, dy) > 5) drag.moved = true;
-      if (drag.pan) {
-        const k = 2 * camera.position.distanceTo(center) * Math.tan(MathUtils.degToRad(camera.fov / 2)) / layer.clientHeight;
-        center.copy(drag.center).add(new Vector3(-dx * k, 0, -dy * k / Math.max(0.2, Math.sin(pitch))).applyAxisAngle(new Vector3(0, 1, 0), yaw));
-      } else {
-        yaw = drag.yaw - dx * 7e-3;
-        pitch = MathUtils.clamp(drag.pitch + dy * 5e-3, 0.07, 1.45);
-      }
-      refresh();
-    };
-    canvas.onpointercancel = () => drag = null;
-    canvas.onpointerup = (e) => {
-      const click = drag && !drag.moved && !drag.pan;
-      drag = null;
-      if (!click) return;
-      const ray = new Raycaster(), p = new Vector3();
-      ray.setFromCamera({ x: 2 * e.clientX / layer.clientWidth - 1, y: 1 - 2 * e.clientY / layer.clientHeight }, camera);
-      if (!ray.ray.intersectPlane(new Plane(new Vector3(0, 1, 0), 0), p)) return;
-      const region = regions.find(([, x2, z, r]) => Math.hypot(x2 - p.x, z - p.z) < r);
-      if (region?.[4]) go(region[4]);
-    };
-    canvas.onwheel = (e) => {
-      e.preventDefault();
-      zoom = MathUtils.clamp(zoom * Math.exp(-e.deltaY * 1e-3), 0.65, 3);
-      refresh();
-    };
-    window.addEventListener("resize", refresh);
-    window.addEventListener("keydown", key2);
-    paint();
-  }
-
   // node_modules/.pnpm/three@0.185.1/node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
   function mergeGeometries(geometries, useGroups = false) {
     const isIndexed = geometries[0].index !== null;
@@ -36353,7 +36242,7 @@ void main() {
     field: ["\u68EE\u6797\u89C2\u5BDF\u624B\u8BB0 / 01", "FOREST FIELD NOTES / 01", "CUADERNO DEL BOSQUE / 01"],
     subtitle: ["\u628A\u5C0F\u5E38\u8BC6\uFF0C\u8D70\u6210\u4E00\u7247\u68EE\u6797\u3002", "Little discoveries. A whole forest.", "Peque\xF1os descubrimientos. Todo un bosque."],
     enter: ["\u63A2\u7D22\u77E5\u8BC6\u68EE\u6797", "Explore the forest", "Explorar el bosque"],
-    back: ["\u8FD4\u56DE", "Back", "Volver"],
+    back: ["\u8FD4\u56DE\u5C0F\u9547", "Back to town", "Volver al pueblo"],
     walk: ["\u7B2C\u4E00\u89C6\u89D2", "First person", "Primera persona"],
     map: ["\u4FEF\u77B0\u5730\u56FE", "Forest map", "Mapa del bosque"],
     guide: ["\u68EE\u6797\u5411\u5BFC", "Forest guide", "Gu\xEDa del bosque"],
@@ -37133,7 +37022,6 @@ void main() {
       stationLabels.length = 0;
       markers.length = colliders.length = decorations.length = 0;
       lastFocus?.focus({ preventScroll: true });
-      window.dispatchEvent(new Event("forest-closed"));
     }
     function interact() {
       if (navigator2?.visible && Math.hypot(player.x, player.z - 8) < 3.5) {
@@ -47491,20 +47379,6 @@ void main() {
     }
     return models;
   }
-  window.openWorldMap = (callback) => showWorld((scene) => {
-    createTownTerrain(scene);
-    createTownExteriors(scene, false);
-    const forest = createKnowledgeForestLandscape(true).root;
-    forest.position.set(0, 0, -47);
-    scene.add(forest);
-    const trail = new Mesh(new BoxGeometry(2.4, 0.06, 12), worldMaterial("gravel", 14271643));
-    trail.position.set(0, -0.65, -25);
-    scene.add(trail);
-  }, callback);
-  window.openWorldForest = (state) => {
-    forestController().syncResidents(state);
-    window.dispatchEvent(new Event("town-open-forest"));
-  };
   function init() {
     forestController();
     const host = document.querySelector("#townScene"), canvas = host?.querySelector("canvas");
@@ -47535,16 +47409,13 @@ void main() {
     sun.shadow.normalBias = 0.012;
     sun.shadow.bias = -15e-5;
     scene.add(sun);
-    const skyStart = scene.children.length;
     const updateSky = createTownSky(scene, sun);
-    const skyObjects = scene.children.slice(skyStart);
-    const skyLayers = new Map(skyObjects.map((object) => [object, object.layers.mask]));
     const pmrem = new PMREMGenerator(renderer), environment = new RoomEnvironment();
     scene.environment = pmrem.fromScene(environment, 0.04).texture;
     scene.environmentIntensity = 0.25;
     environment.dispose();
     pmrem.dispose();
-    const { meadowRoads, landscape } = createTownTerrain(scene);
+    const { meadowRoads } = createTownTerrain(scene);
     const streetLights = new Group(), lampBulbs = [], lampPositions = [], poolCanvas = document.createElement("canvas");
     poolCanvas.width = poolCanvas.height = 128;
     const poolContext = poolCanvas.getContext("2d"), poolGradient = poolContext.createRadialGradient(64, 64, 4, 64, 64, 64);
@@ -47586,7 +47457,6 @@ void main() {
     const placeModels = createTownExteriors(scene, true);
     const clickable = [...placeModels.values()];
     const updateMeadow = createTownMeadow(scene, meadowRoads, [...placeModels.values()]);
-    const horizon = scene.getObjectByName("town-horizon");
     const pet = hamster();
     pet.userData.mainPet = true;
     scene.add(pet);
@@ -47638,6 +47508,11 @@ void main() {
       host.appendChild(button);
       return { button, point: new Vector3(x2, name === "\u4E2D\u5FC3\u5E7F\u573A" ? 1.85 : name === "\u9F20\u9F20\u5B66\u6821" ? 4.4 : 2.1, z) };
     });
+    const forestLandscape = createKnowledgeForestLandscape(true).root;
+    forestLandscape.position.set(0, 0, -47);
+    forestLandscape.userData.townAction = "knowledge-forest";
+    scene.add(forestLandscape);
+    clickable.push(forestLandscape);
     const forestTrail = new Mesh(new BoxGeometry(2.4, 0.06, 12), worldMaterial("gravel", 14271643));
     forestTrail.position.set(0, -0.65, -25);
     forestTrail.userData.townAction = "knowledge-forest";
@@ -47687,7 +47562,7 @@ void main() {
       const d = destinations.find((d2) => d2[0] === a.place), angle = facing(a.place), [x2, z] = a.point;
       return { button, place: a.place, point: new Vector3(d[1] + x2 * Math.cos(angle) + z * Math.sin(angle), 0.6, d[2] - x2 * Math.sin(angle) + z * Math.cos(angle)) };
     });
-    let yaw = 0, pitch = 0.83, distance3 = 63, drag = null, activePlace = null, savedCamera = null, focusedResident = -1, focusedPup = null, trackedSubject = null, savedFocusCamera = null, worldState = {};
+    let yaw = 0, pitch = 0.83, distance3 = 34, drag = null, activePlace = null, savedCamera = null, focusedResident = -1, focusedPup = null, trackedSubject = null, savedFocusCamera = null, worldState = {};
     let hoverPointer = null, hoveredActor = null, hoverUntil = 0;
     let focusedExhibit = null;
     let lookSensitivity = 1;
@@ -47695,7 +47570,7 @@ void main() {
     let firstPerson = false, playerYaw = 0, playerPitch = 0, playerSavedCamera = null, jumpHeight = 0, jumpVelocity = 0;
     const playerKeys = /* @__PURE__ */ new Set();
     const roomCache = /* @__PURE__ */ new Map();
-    const target = new Vector3(0, 1, 0);
+    const target = new Vector3(0, 0, 1);
     let room = new Group();
     room.visible = false;
     scene.add(room);
@@ -48550,8 +48425,8 @@ void main() {
       trackedSubject = null;
       yaw = 0;
       pitch = 0.83;
-      distance3 = overviewDistance();
-      target.set(0, 1, 0);
+      distance3 = 34;
+      target.set(0, 0, 0);
       positionCamera();
       window.dispatchEvent(new CustomEvent("town-view-close"));
     }
@@ -49469,14 +49344,10 @@ void main() {
     canvas.addEventListener("wheel", (e) => {
       e.preventDefault();
       if (firstPerson) return;
-      distance3 = Math.max(focusedExhibit !== null ? 0.6 : activePlace ? 5 : 14, Math.min(activePlace ? 20 : Math.max(120, overviewDistance()), distance3 + e.deltaY * 0.015));
+      distance3 = Math.max(focusedExhibit !== null ? 0.6 : activePlace ? 5 : 14, Math.min(activePlace ? 20 : 120, distance3 + e.deltaY * 0.015));
       positionCamera();
     }, { passive: false });
     let viewWidth = host.clientWidth, viewHeight = host.clientHeight;
-    function overviewDistance() {
-      return 63 * Math.max(1, 1.15 / camera.aspect);
-    }
-    let initialFraming = true;
     function resize() {
       const w = host.clientWidth, h = host.clientHeight;
       viewWidth = w;
@@ -49485,11 +49356,6 @@ void main() {
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      if (initialFraming) {
-        initialFraming = false;
-        distance3 = overviewDistance();
-        positionCamera();
-      }
     }
     new ResizeObserver(resize).observe(host);
     resize();
@@ -49777,11 +49643,6 @@ void main() {
             renderer.setPixelRatio(renderRatio);
           }
         }
-        const overview = !firstPerson && !activePlace && distance3 >= 30;
-        scene.background.set(14280140);
-        landscape.visible = forestTrail.visible = horizon.visible = !overview;
-        futureRegions.forEach((region) => region.mesh.visible = !overview);
-        for (const [object, mask] of skyLayers) object.layers.mask = overview ? 0 : mask;
         renderer.render(scene, camera);
       }
     }

@@ -1,3 +1,8 @@
+## v1.6.36
+
+- 主页直接进入原来的小镇场景，知识森林从小镇地图进入。
+- Open the original interactive town directly and enter Knowledge Forest from within town.
+
 ## v1.6.35
 
 - 世界总览恢复斜向上帝视角，首屏同时展示小镇、知识森林、蓝天和远山。

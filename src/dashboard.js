@@ -92,10 +92,8 @@ function loadTownBundle(){
   townBundleLoading=true;
   const script=document.createElement('script');
   script.src='town.bundle.js';
-  script.onload=()=>{if(worldPending)openOverview()};
   script.onerror=()=>{
-    townBundleLoading=false;worldPending=false;
-    if(new URLSearchParams(location.search).get('view')==='town')window.dispatchEvent(new Event('town-scene-failed'));
+    townBundleLoading=false;
     script.remove();
     const status=document.querySelector('#townActivity');
     if(status)status.textContent=TownI18n.t('鼠鼠模型加载失败，请返回后重新进入。');
@@ -573,38 +571,16 @@ function ensureTownReturnNotice(){
   notice.querySelector('[data-town-return-later]').onclick=()=>{townReturnDismissed=true;notice.hidden=true};notice.querySelector('[data-town-return-open]').onclick=()=>enterTown(true);return notice;
 }
 function checkTownReturn(){
-  if(worldPending||document.getElementById('worldMap')||document.body.dataset.forestOpen||document.body.dataset.currentPanel==='town')return;
+  if(document.body.dataset.forestOpen||document.body.dataset.currentPanel==='town')return;
   const upgradeReturn=hadTownSave&&localStorage.getItem('shushu-town-return-v2-seen')!=='1';if(townReturnDismissed||(!townWasAway()&&!upgradeReturn))return;const since=upgradeReturn?Date.now()-24*3600000:Number(townState.lastOpenedAt)||Date.now();townState=townSim.settle(townState,Date.now());saveTown();renderTown();const events=townState.events.filter(e=>e.time>since).slice(-3).reverse(),notice=ensureTownReturnNotice();$('#townReturnCards').innerHTML=(events.length?events:[{text:townState.mainName+'在小镇里安静地照顾着自己的生活。',place:'鼠鼠小屋',time:Date.now()}]).map(e=>`<article><b>${escapeHtml(e.text)}</b><span>${escapeHtml(e.place)} · ${formatTownTime(e.time)}</span></article>`).join('');notice.querySelector('header span').textContent='🐾 '+townState.mainName+'回来找你啦';notice.querySelector('h3').textContent='你不在的时候，'+townState.mainName+'也认真生活了';notice.hidden=false;
 }
-function enterTown(forceJournal=false,fromWorldMap=false){
-  townExit.textContent='← '+window.TownI18n.t('世界地图');
-  townRecruitPrompted=fromWorldMap;const wasAway=townWasAway();townState=townSim.settle(townState,Date.now());townState.lastOpenedAt=Date.now();saveTown();localStorage.setItem('shushu-town-return-v2-seen','1');ensureTownReturnNotice().hidden=true;townReturnDismissed=false;setPanel('town');if(forceJournal||(!fromWorldMap&&wasAway))openTownOverlay('townJournal');setTimeout(()=>{renderTown();window.TownApp?.resize()},80)}
-let worldPending=false;
-function openOverview(){
-  if(document.getElementById('worldMap'))return;
-  if(!window.openWorldMap){worldPending=true;loadTownBundle();return}
-  worldPending=false;
-  ensureTownReturnNotice().hidden=true;
-  window.openWorldMap(id=>{
-    if(id==='town'){
-      const url=new URL(location.href);
-      url.searchParams.set('view','town');
-      location.replace(url);
-    }
-    if(id==='forest'){
-      settleTown();
-      window.openWorldForest(townState);
-    }
-  });
-}
-$('#townButton')?.addEventListener('click',openOverview);
-window.addEventListener('forest-closed',()=>{if(!window.TownApp)openOverview()});
-function returnToMap(){
+function enterTown(forceJournal=false){
+  townExit.textContent=window.TownI18n.t('← 返回桌面主页');
+  townRecruitPrompted=false;const wasAway=townWasAway();townState=townSim.settle(townState,Date.now());townState.lastOpenedAt=Date.now();saveTown();localStorage.setItem('shushu-town-return-v2-seen','1');ensureTownReturnNotice().hidden=true;townReturnDismissed=false;setPanel('town');if(forceJournal||wasAway)openTownOverlay('townJournal');setTimeout(()=>{renderTown();window.TownApp?.resize()},80)}
+$('#townButton')?.addEventListener('click',()=>enterTown());
+function leaveTown(){
   saveTown();
-  sessionStorage.setItem('shushu-return-map','1');
-  const url=new URL(location.href);
-  url.searchParams.delete('view');
-  location.replace(url);
+  setPanel('home');
 }
 $('#townSpeed')?.addEventListener('change',e=>{const speed=Number(e.target.value);settleTown();townState.speed=speed;saveTown();renderTown()});
 $('#townSleepButton')?.addEventListener('click',()=>{if(!townState.alive)return;window.TownApp?.stopFirstPerson();settleTown();if(townSim.mainSleeping(townState)){townResult(townSim.wakeMain(townState));return}townState.sleepRequested=true;townState.activityUntil=0;townState.currentActivity='回家睡觉';saveTown();renderTown();renderTownContext()});
@@ -730,8 +706,8 @@ window.addEventListener('town-first-action',event=>{const id=event.detail.id;if(
 window.addEventListener('town-place-select',event=>showPlaceContext(event.detail.place));window.addEventListener('town-npc-select',event=>showNpcContext(event.detail.index));window.addEventListener('town-main-select',showMainContext);window.addEventListener('town-object-action',event=>{if(event.detail.action==='owned-pet'){showPetContext(event.detail.petId);window.TownApp?.petInteraction?.('click',event.detail.petId)}else if(event.detail.action==='pet-roster'){showPetContext()}else if(event.detail.action==='pet-home'){showPlaceContext('宠物之家');if(event.detail.petId)window.TownApp?.focusDisplayPet?.(event.detail.petId)}else if(event.detail.action==='hall-seat'){window.TownApp?.toggleHallSeat()}else if(event.detail.action.startsWith('place-')){showInteractionObject(event.detail.action.slice(6))}else if(event.detail.action==='school-platform'){showPlaceContext('鼠鼠学校');$('#townActionResult').textContent='双层木台是跳台：靠近后按空格跳上。';window.TownApp?.sayAsMain?.('双层木台可以跳上去。')}else if(event.detail.action.startsWith('school-')){showPlaceContext('鼠鼠学校');townContext.schoolObject=event.detail.action;renderTownContext()}else if(event.detail.action==='water'){townResult(townSim.refillWater(townState))}else if(event.detail.action==='supply'){showPlaceContext('鼠鼠小屋');townResult(townSim.buyFood(townState))}});
 window.addEventListener('town-scene-ready',renderTown);
 renderTown();setInterval(()=>{if(document.body.dataset.currentPanel==='town')renderTown()},1000);setInterval(()=>{if(document.body.dataset.currentPanel==='town'||document.body.dataset.forestOpen)settleTown()},60000);window.addEventListener('beforeunload',()=>{settleTown();saveTown()});
-const townExit=document.createElement('button');townExit.className='town-exit';townExit.dataset.i18nUser='';townExit.onclick=returnToMap;document.querySelector('.town-page').appendChild(townExit);
-document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!event.defaultPrevented&&document.body.dataset.currentPanel==='town'&&!document.body.dataset.forestOpen&&!document.body.dataset.townPhone&&!document.body.dataset.townDialogue&&document.body.dataset.townView!=='first-person'&&!document.querySelector('.town-overlay:not([hidden])'))returnToMap()});
+const townExit=document.createElement('button');townExit.className='town-exit';townExit.dataset.i18nUser='';townExit.onclick=leaveTown;document.querySelector('.town-page').appendChild(townExit);
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!event.defaultPrevented&&document.body.dataset.currentPanel==='town'&&!document.body.dataset.forestOpen&&!document.body.dataset.townPhone&&!document.body.dataset.townDialogue&&document.body.dataset.townView!=='first-person'&&!document.querySelector('.town-overlay:not([hidden])'))leaveTown()});
 document.body.appendChild(document.querySelector('.town-page'));
 setTimeout(checkTownReturn,450);window.addEventListener('focus',()=>setTimeout(checkTownReturn,120));document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(checkTownReturn,120)});
 
@@ -743,14 +719,3 @@ const townPhone=window.createTownPhone({notifications:()=>TownPhoneData.pending(
 },get:()=>townState,save:()=>saveTown(),clock:()=>townSim.townClock(townState),activities:townSim.outingActivities,places:townSim.outingPlaces,sleeping:()=>townSim.mainSleeping(townState),notice:showOutingNotice,chat:id=>{settleTown();const result=townSim.interact(townState,id);townResult(result);return result},invite:(id,activity,place)=>{settleTown();const result=townSim.beginOuting(townState,id,activity,place);townResult(result);return result}});
 $('#townPhoneButton').onclick=()=>townPhone.open();
 
-if(new URLSearchParams(location.search).get('view')==='town'){
-  const loading=document.createElement('div');
-  loading.id='worldLoading';loading.dataset.i18nUser='';loading.setAttribute('role','status');
-  loading.textContent=window.TownI18n.t('鼠鼠小镇')+' …';
-  document.body.append(loading);
-  window.addEventListener('town-scene-ready',()=>loading.remove(),{once:true});
-  window.addEventListener('town-scene-failed',()=>{
-    returnToMap();
-  },{once:true});
-  enterTown(false,true);
-}else if(sessionStorage.getItem('shushu-return-map')){sessionStorage.removeItem('shushu-return-map');openOverview()}
