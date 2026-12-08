@@ -143,7 +143,7 @@ export function createTownMeadow(scene, roads, buildings) {
   const base=new THREE.Mesh(new THREE.CircleGeometry(123,72),new THREE.MeshLambertMaterial({color:0x7a9b65}));
   base.rotation.x=-Math.PI/2;
   base.position.y=-.69;
-  scene.add(base);
+  const horizon=new THREE.Group();horizon.name="town-horizon";horizon.add(base);scene.add(horizon);
   const hills=new THREE.InstancedMesh(new THREE.SphereGeometry(1,20,10),new THREE.MeshLambertMaterial(),32);
   let hillIndex=0;
   for(let i=0;i<32;i++){
@@ -158,7 +158,7 @@ export function createTownMeadow(scene, roads, buildings) {
     hills.setColorAt(hillIndex++,color.set(ring?0x6a8aa1:0x739773).multiplyScalar(.8+random()*.27));
   }
   hills.count=hillIndex;
-  scene.add(hills);
+  horizon.add(hills);
   // Critical damping: x(t) = (x0 + (v0 + omega*x0)*t) * exp(-omega*t).
   // Effective natural angular frequency for the short grass blades.
   let releaseVelocity=0,wasNear=false,nextPrint=0;

@@ -1,3 +1,8 @@
+## v1.6.31
+
+- 从世界地图进入小镇时完整展示地台和建筑，招募入口保留在按钮及手机通知。
+- Frame the full town on arrival and keep recruitment available through its button and phone.
+
 ## v1.6.30
 
 - 修复世界地图进入小镇的页面切换，等待小镇场景初始化完成。

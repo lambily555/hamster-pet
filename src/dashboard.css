@@ -996,3 +996,6 @@ html:is([lang="en"],[lang="es"]) .diary-paper p{font-family:"Segoe UI",Arial,san
 #worldMap .world-back{top:16px;left:16px;font-size:14px}
 
 #worldLoading{position:fixed;inset:0;display:grid;place-items:center;background:#d3e6dc;color:#304b35;font:600 24px system-ui;z-index:99999}
+
+body[data-current-panel="town"] .town-exit{top:18px;right:20px;left:auto;bottom:auto}
+body[data-current-panel="town"] .town-info-stack{margin-right:145px}

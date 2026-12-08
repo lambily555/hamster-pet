@@ -35668,7 +35668,10 @@ void main() {
     const base = new Mesh(new CircleGeometry(123, 72), new MeshLambertMaterial({ color: 8035173 }));
     base.rotation.x = -Math.PI / 2;
     base.position.y = -0.69;
-    scene.add(base);
+    const horizon = new Group();
+    horizon.name = "town-horizon";
+    horizon.add(base);
+    scene.add(horizon);
     const hills = new InstancedMesh(new SphereGeometry(1, 20, 10), new MeshLambertMaterial(), 32);
     let hillIndex = 0;
     for (let i2 = 0; i2 < 32; i2++) {
@@ -35683,7 +35686,7 @@ void main() {
       hills.setColorAt(hillIndex++, color.set(ring ? 6982305 : 7575411).multiplyScalar(0.8 + random() * 0.27));
     }
     hills.count = hillIndex;
-    scene.add(hills);
+    horizon.add(hills);
     let releaseVelocity = 0, wasNear = false, nextPrint = 0;
     const lastPrint = new Vector2();
     return (position, dt, cameraPosition) => {
@@ -47510,7 +47513,10 @@ void main() {
     sun.shadow.normalBias = 0.012;
     sun.shadow.bias = -15e-5;
     scene.add(sun);
+    const skyStart = scene.children.length;
     const updateSky = createTownSky(scene, sun);
+    const skyObjects = scene.children.slice(skyStart);
+    const skyLayers = new Map(skyObjects.map((object) => [object, object.layers.mask]));
     const pmrem = new PMREMGenerator(renderer), environment = new RoomEnvironment();
     scene.environment = pmrem.fromScene(environment, 0.04).texture;
     scene.environmentIntensity = 0.25;
@@ -47592,6 +47598,7 @@ void main() {
       scene.add(obj);
     });
     const updateMeadow = createTownMeadow(scene, meadowRoads, [...placeModels.values()]);
+    const horizon = scene.getObjectByName("town-horizon");
     const pet = hamster();
     pet.userData.mainPet = true;
     scene.add(pet);
@@ -47663,7 +47670,7 @@ void main() {
         mesh.userData.townAction = "knowledge-forest";
         clickable.push(mesh);
       }
-      return { name, canvas: canvas2, texture: texture3, text: "" };
+      return { name, canvas: canvas2, texture: texture3, mesh, text: "" };
     });
     function refreshRegionNames() {
       futureRegions.forEach((region) => {
@@ -47698,7 +47705,7 @@ void main() {
     applyWorldSurface(landscape, "grass");
     scene.add(landscape);
     scene.add(createBoundaryTrees());
-    let yaw = 0, pitch = 0.83, distance3 = 34, drag = null, activePlace = null, savedCamera = null, focusedResident = -1, focusedPup = null, trackedSubject = null, savedFocusCamera = null, worldState = {};
+    let yaw = 0, pitch = 0.83, distance3 = 63, drag = null, activePlace = null, savedCamera = null, focusedResident = -1, focusedPup = null, trackedSubject = null, savedFocusCamera = null, worldState = {};
     let hoverPointer = null, hoveredActor = null, hoverUntil = 0;
     let focusedExhibit = null;
     let lookSensitivity = 1;
@@ -47706,7 +47713,7 @@ void main() {
     let firstPerson = false, playerYaw = 0, playerPitch = 0, playerSavedCamera = null, jumpHeight = 0, jumpVelocity = 0;
     const playerKeys = /* @__PURE__ */ new Set();
     const roomCache = /* @__PURE__ */ new Map();
-    const target = new Vector3(0, 0, 1);
+    const target = new Vector3(0, 1, 0);
     let room = new Group();
     room.visible = false;
     scene.add(room);
@@ -48561,8 +48568,8 @@ void main() {
       trackedSubject = null;
       yaw = 0;
       pitch = 0.83;
-      distance3 = 34;
-      target.set(0, 0, 0);
+      distance3 = overviewDistance();
+      target.set(0, 1, 0);
       positionCamera();
       window.dispatchEvent(new CustomEvent("town-view-close"));
     }
@@ -49480,10 +49487,14 @@ void main() {
     canvas.addEventListener("wheel", (e) => {
       e.preventDefault();
       if (firstPerson) return;
-      distance3 = Math.max(focusedExhibit !== null ? 0.6 : activePlace ? 5 : 14, Math.min(activePlace ? 20 : 120, distance3 + e.deltaY * 0.015));
+      distance3 = Math.max(focusedExhibit !== null ? 0.6 : activePlace ? 5 : 14, Math.min(activePlace ? 20 : Math.max(120, overviewDistance()), distance3 + e.deltaY * 0.015));
       positionCamera();
     }, { passive: false });
     let viewWidth = host.clientWidth, viewHeight = host.clientHeight;
+    function overviewDistance() {
+      return 63 * Math.max(1, 1.15 / camera.aspect);
+    }
+    let initialFraming = true;
     function resize() {
       const w = host.clientWidth, h = host.clientHeight;
       viewWidth = w;
@@ -49492,6 +49503,11 @@ void main() {
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
+      if (initialFraming) {
+        initialFraming = false;
+        distance3 = overviewDistance();
+        positionCamera();
+      }
     }
     new ResizeObserver(resize).observe(host);
     resize();
@@ -49779,6 +49795,11 @@ void main() {
             renderer.setPixelRatio(renderRatio);
           }
         }
+        const overview = !firstPerson && !activePlace && distance3 >= 30;
+        scene.background.set(14280140);
+        landscape.visible = forestTrail.visible = horizon.visible = !overview;
+        futureRegions.forEach((region) => region.mesh.visible = !overview);
+        for (const [object, mask] of skyLayers) object.layers.mask = overview ? 0 : mask;
         renderer.render(scene, camera);
       }
     }

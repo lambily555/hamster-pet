@@ -576,9 +576,9 @@ function checkTownReturn(){
   if(worldPending||document.getElementById('worldMap')||document.body.dataset.forestOpen||document.body.dataset.currentPanel==='town')return;
   const upgradeReturn=hadTownSave&&localStorage.getItem('shushu-town-return-v2-seen')!=='1';if(townReturnDismissed||(!townWasAway()&&!upgradeReturn))return;const since=upgradeReturn?Date.now()-24*3600000:Number(townState.lastOpenedAt)||Date.now();townState=townSim.settle(townState,Date.now());saveTown();renderTown();const events=townState.events.filter(e=>e.time>since).slice(-3).reverse(),notice=ensureTownReturnNotice();$('#townReturnCards').innerHTML=(events.length?events:[{text:townState.mainName+'在小镇里安静地照顾着自己的生活。',place:'鼠鼠小屋',time:Date.now()}]).map(e=>`<article><b>${escapeHtml(e.text)}</b><span>${escapeHtml(e.place)} · ${formatTownTime(e.time)}</span></article>`).join('');notice.querySelector('header span').textContent='🐾 '+townState.mainName+'回来找你啦';notice.querySelector('h3').textContent='你不在的时候，'+townState.mainName+'也认真生活了';notice.hidden=false;
 }
-function enterTown(forceJournal=false){
+function enterTown(forceJournal=false,fromWorldMap=false){
   townExit.textContent='← '+window.TownI18n.t('世界地图');
-  townRecruitPrompted=false;const wasAway=townWasAway();townState=townSim.settle(townState,Date.now());townState.lastOpenedAt=Date.now();saveTown();localStorage.setItem('shushu-town-return-v2-seen','1');ensureTownReturnNotice().hidden=true;townReturnDismissed=false;setPanel('town');if(forceJournal||wasAway)openTownOverlay('townJournal');setTimeout(()=>{renderTown();window.TownApp?.resize()},80)}
+  townRecruitPrompted=fromWorldMap;const wasAway=townWasAway();townState=townSim.settle(townState,Date.now());townState.lastOpenedAt=Date.now();saveTown();localStorage.setItem('shushu-town-return-v2-seen','1');ensureTownReturnNotice().hidden=true;townReturnDismissed=false;setPanel('town');if(forceJournal||(!fromWorldMap&&wasAway))openTownOverlay('townJournal');setTimeout(()=>{renderTown();window.TownApp?.resize()},80)}
 let worldPending=false;
 function openOverview(){
   if(document.getElementById('worldMap'))return;
@@ -752,5 +752,5 @@ if(new URLSearchParams(location.search).get('view')==='town'){
   window.addEventListener('town-scene-failed',()=>{
     returnToMap();
   },{once:true});
-  enterTown(false);
+  enterTown(false,true);
 }else if(sessionStorage.getItem('shushu-return-map')){sessionStorage.removeItem('shushu-return-map');openOverview()}

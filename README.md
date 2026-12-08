@@ -18,7 +18,7 @@ GitHub 的 **Code → Download ZIP** 是源代码，不是安装包。个人设�
 
 Download a setup or portable EXE from Releases; no developer tools are needed. Source ZIPs require the development setup below. Builds are currently unsigned. Personal saves are local and are not included in downloads.
 
-> v1.6.30 从主页进入可旋转的世界地图，点击鼠鼠小镇或知识森林进入对应场景。左键拖动旋转，右键拖动平移，滚轮缩放。奶农镇和未知区域暂未开放。新用户使用初始资料。iOS 暂无签名安装包。
+> v1.6.31 从主页进入可旋转的世界地图，点击鼠鼠小镇或知识森林进入对应场景。左键拖动旋转，右键拖动平移，滚轮缩放。奶农镇和未知区域暂未开放。新用户使用初始资料。iOS 暂无签名安装包。
 
 ## 当前功能
 
@@ -119,7 +119,7 @@ NPC日常动态也会按活动地点配小镇实景图；图片按需生成并�
 
 
 ## 便携版创建桌面快捷方式
-将 Release 中的 create-desktop-shortcut.cmd 与 hamster-pet-portable-1.6.30.exe 放在同一文件夹后，双击 create-desktop-shortcut.cmd。脚本只创建当前用户的桌面快捷方式，不启动程序；已有同名快捷方式时会提示，不会覆盖。请先把便携程序放到固定位置，移动文件夹后需删除旧快捷方式再重新创建。便携版是 Windows 免安装版，不是手机版。
+将 Release 中的 create-desktop-shortcut.cmd 与 hamster-pet-portable-1.6.31.exe 放在同一文件夹后，双击 create-desktop-shortcut.cmd。脚本只创建当前用户的桌面快捷方式，不启动程序；已有同名快捷方式时会提示，不会覆盖。请先把便携程序放到固定位置，移动文件夹后需删除旧快捷方式再重新创建。便携版是 Windows 免安装版，不是手机版。
 
 
 ## 知识森林 / Forest of Knowledge
@@ -153,6 +153,6 @@ v1.6.25 修复自动检查未启动的问题。Windows 安装版和可写目录�
 
 ### 手机端构建
 
-Android 和 iOS 使用与 Windows 相同的小镇资源。[下载 Android v1.6.30 测试 APK](https://github.com/lambily555/hamster-pet/releases/download/v1.6.30/hamster-pet-android-test-1.6.30.apk)。APK 使用调试签名，面向测试分发。Android 源码需要 JDK 21 和 Android SDK 36。进入 mobile 后安装依赖并运行 pnpm sync，再在 android 目录运行 Gradle 的 assembleDebug 生成测试 APK。iOS 工程可在 macOS 的 Xcode 中构建，安装到真机需要 Apple 签名。
+Android 和 iOS 使用与 Windows 相同的小镇资源。[下载 Android v1.6.31 测试 APK](https://github.com/lambily555/hamster-pet/releases/download/v1.6.31/hamster-pet-android-test-1.6.31.apk)。APK 使用调试签名，面向测试分发。Android 源码需要 JDK 21 和 Android SDK 36。进入 mobile 后安装依赖并运行 pnpm sync，再在 android 目录运行 Gradle 的 assembleDebug 生成测试 APK。iOS 工程可在 macOS 的 Xcode 中构建，安装到真机需要 Apple 签名。
 
 保存 AI 对话设置时会校验 API 地址，并尝试通过模型列表确认密钥和模型。该检查不会发送聊天内容。自定义服务缺少模型列表时会提示未验证。AI 回复跟随主页语言。
