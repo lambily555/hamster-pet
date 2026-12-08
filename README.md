@@ -18,7 +18,7 @@ GitHub 的 **Code → Download ZIP** 是源代码，不是安装包。个人设�
 
 Download a setup or portable EXE from Releases; no developer tools are needed. Source ZIPs require the development setup below. Builds are currently unsigned. Personal saves are local and are not included in downloads.
 
-> Windows v1.6.27 加入雨天自动撑伞，修复自动更新启动，并纳入草地密铺更新，并改善森林入口视线、树枝穿模、草甸覆盖和上帝视角，并包含草甸和野花、三种树形、细化叶片和树皮、日间太阳与白云、夜间月亮和星空，以及小镇的远景光雾。新用户使用初始资料和初始小镇。Android v1.6.26 测试 APK 已发布。iOS 源码可用，签名安装包尚未发布。
+> Windows v1.6.27 加入雨天自动撑伞，修复自动更新启动，并纳入草地密铺更新，并改善森林入口视线、树枝穿模、草甸覆盖和上帝视角，并包含草甸和野花、三种树形、细化叶片和树皮、日间太阳与白云、夜间月亮和星空，以及小镇的远景光雾。新用户使用初始资料和初始小镇。Android v1.6.27 测试 APK 已发布。iOS 源码可用，签名安装包尚未发布。
 
 ## 当前功能
 
@@ -153,6 +153,6 @@ v1.6.25 修复自动检查未启动的问题。Windows 安装版和可写目录�
 
 ### 手机端构建
 
-Android 和 iOS 使用与 Windows 相同的小镇资源。[下载 Android v1.6.26 测试 APK](https://github.com/lambily555/hamster-pet/releases/download/v1.6.26/hamster-pet-android-test-1.6.26.apk)。APK 使用调试签名，面向测试分发。Android 源码需要 JDK 21 和 Android SDK 36。进入 mobile 后安装依赖并运行 pnpm sync，再在 android 目录运行 Gradle 的 assembleDebug 生成测试 APK。iOS 工程可在 macOS 的 Xcode 中构建，安装到真机需要 Apple 签名。
+Android 和 iOS 使用与 Windows 相同的小镇资源。[下载 Android v1.6.27 测试 APK](https://github.com/lambily555/hamster-pet/releases/download/v1.6.27/hamster-pet-android-test-1.6.27.apk)。APK 使用调试签名，面向测试分发。Android 源码需要 JDK 21 和 Android SDK 36。进入 mobile 后安装依赖并运行 pnpm sync，再在 android 目录运行 Gradle 的 assembleDebug 生成测试 APK。iOS 工程可在 macOS 的 Xcode 中构建，安装到真机需要 Apple 签名。
 
 保存 AI 对话设置时会校验 API 地址，并尝试通过模型列表确认密钥和模型。该检查不会发送聊天内容。自定义服务缺少模型列表时会提示未验证。AI 回复跟随主页语言。
