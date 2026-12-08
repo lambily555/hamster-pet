@@ -26,6 +26,7 @@ let idleSecondsTimer;
 let dragActive = false;
 let watcherBuffer = '';
 let isQuitting = false;
+let restartWithUpdate;
 let wanderTimer;
 let wanderDirection = 1;
 let petHiddenByUser = false;
@@ -283,6 +284,15 @@ function createWindow() {
   win.on('closed', () => { win = null; });
 }
 
+function restartPet() {
+  const relaunch = () => {
+    const portable = process.env.PORTABLE_EXECUTABLE_FILE;
+    app.relaunch(portable ? { execPath: portable, args: [] } : {});
+    app.quit();
+  };
+  if (!restartWithUpdate?.(relaunch)) relaunch();
+}
+
 function createTray() {
   const icon = nativeImage.createFromPath(path.join(__dirname, '../assets/mouse-real-icon-v2.png'));
   tray = new Tray(icon.resize({ width: 24, height: 24 }));
@@ -293,6 +303,7 @@ function createTray() {
     { label: '始终置顶', type: 'checkbox', checked: true, click: (item) => win?.setAlwaysOnTop(item.checked, 'floating') },
     { label: '开机启动', type: 'checkbox', checked: app.getLoginItemSettings().openAtLogin, click: (item) => app.setLoginItemSettings({ openAtLogin: item.checked }) },
     { type: 'separator' },
+    { label: '重启鼠鼠', click: restartPet },
     { label: '退出', click: () => app.quit() }
   ]);
   tray.setContextMenu(menu);
@@ -532,7 +543,7 @@ app.whenReady().then(() => {
   }
   createTray();
   if (!process.env.PET_CAPTURE_PATH && !process.env.DASHBOARD_CAPTURE_PATH) {
-    startAutomaticUpdates({
+    restartWithUpdate = startAutomaticUpdates({
       app, net, powerMonitor,
       canRestart: () => !isQuitting && !dragActive && (!controlWin || controlWin.isDestroyed() || !controlWin.isVisible())
     });

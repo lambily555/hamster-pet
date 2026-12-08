@@ -1,3 +1,8 @@
+## v1.6.33
+
+- Windows 托盘加入「重启鼠鼠」。已准备的更新会在重启时安装。
+- Restart from the Windows tray and apply any verified update.
+
 ## v1.6.32
 
 - Windows 自动更新支持 API 查询失败后的备用下载，以及在退出时应用已校验更新。

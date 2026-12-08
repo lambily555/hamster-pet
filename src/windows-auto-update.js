@@ -124,7 +124,7 @@ function startAutomaticUpdates({app,net,powerMonitor,canRestart}){
   const kickoff=setTimeout(check,30000);kickoff.unref();
   const schedule=setInterval(check,6*60*60*1000);schedule.unref();
   let handingOff=false;
-  function applyPending(){
+  function applyPending(onError){
     if(!pending||handingOff)return false;
     const update=pending;
     try{fs.writeFileSync(attemptFile,JSON.stringify({version:update.version,at:Date.now()}));}
@@ -138,12 +138,13 @@ function startAutomaticUpdates({app,net,powerMonitor,canRestart}){
           SHUSHU_UPDATE_PID:String(process.pid),SHUSHU_UPDATE_HASH:update.digest,
           SHUSHU_UPDATE_PORTABLE:portable?'1':'0',SHUSHU_UPDATE_LOG:log}
       });
-    helper.once('error',()=>{handingOff=false;pending=update});
+    helper.once('error',()=>{handingOff=false;pending=update;if(onError){pending=null;fsp.unlink(update.file).catch(()=>{});fsp.unlink(attemptFile).catch(()=>{});onError()}});
     helper.once('spawn',()=>{helper.unref();app.quit()});
     return true;
   }
   const apply=setInterval(()=>{if(canRestart()&&powerMonitor.getSystemIdleTime()>=180)applyPending()},15000);apply.unref();
   app.on?.('before-quit',event=>{if(applyPending())event.preventDefault()});
   app.once('will-quit',()=>{clearTimeout(kickoff);clearInterval(schedule);clearInterval(apply);if(pending)fs.rmSync(pending.file,{force:true});});
+  return onError=>handingOff||applyPending(onError);
 }
 module.exports={startAutomaticUpdates};
