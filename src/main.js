@@ -57,10 +57,18 @@ function loadSettings() {
   } catch {}
 }
 function saveSettings(next = {}) {
-  settings = { ...settings, ...next };
-  fs.writeFileSync(settingsPath(), JSON.stringify(settings, null, 2), 'utf8');
-  win?.webContents.send('settings-updated', settings);
-  controlWin?.webContents.send('settings-updated', settings);
+  const updated = { ...settings, ...next };
+  fs.writeFileSync(settingsPath(), JSON.stringify(updated, null, 2), 'utf8');
+  settings = updated;
+  for (const window of [win, controlWin]) {
+    if (!window || window.isDestroyed()) continue;
+    const contents = window.webContents;
+    if (!contents || contents.isDestroyed()) continue;
+    try { contents.send('settings-updated', settings); }
+    catch (error) {
+      if (!window.isDestroyed() && !contents.isDestroyed() && error?.message !== 'Object has been destroyed') throw error;
+    }
+  }
   return settings;
 }
 
@@ -554,7 +562,12 @@ ipcMain.handle('shortcuts-reset', () => {
   saveSettings({shortcuts:{...defaultShortcuts}});
   return {settings,results:registerConfiguredShortcuts()};
 });
-ipcMain.handle('ai-chat-clear', () => saveSettings({ chatHistory: [] }));
+let chatHistoryRevision=0;
+ipcMain.handle('ai-chat-clear', () => {
+  const saved=saveSettings({chatHistory:[]});
+  chatHistoryRevision++;
+  return saved;
+});
 function localHamsterReply(message){
   const profile=identity.home(settings),synced=settings.syncTownProfile!==false&&!!settings.townMainProfile;
   const normalize=value=>String(value||'').toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[¿?¡!。，,、~～.'"“”]/g,' ').replace(/\s+/g,' ').trim();
@@ -706,6 +719,7 @@ function chatCompletionText(content){
   return content.map(part=>typeof part==='string'?part:(typeof part?.text==='string'?part.text:'')).join('').trim();
 }
 ipcMain.handle('ai-chat', async (_event, rawMessage) => {
+  const revision=chatHistoryRevision;
   const message=String(rawMessage||'').trim().slice(0,500);
   if(!message)return {ok:false,error:'先和鼠鼠说点什么吧。'};
   if((settings.chatMode||'local')==='local'){
@@ -726,6 +740,7 @@ ipcMain.handle('ai-chat', async (_event, rawMessage) => {
   try{
     const response=await net.fetch(url,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json','Authorization':`Bearer ${apiKey}`},body:JSON.stringify({model,messages:[{role:'system',content:system},...recent,{role:'user',content:message}]}),signal:AbortSignal.timeout(30000)});
     const data=await response.json().catch(()=>({}));
+    if(revision!==chatHistoryRevision)return {ok:false,cancelled:true};
     if(!response.ok)return {ok:false,error:chatApiMessage(chatApiError(response.status,data))+' (HTTP '+response.status+')'};
     const reply=chatCompletionText(data?.choices?.[0]?.message?.content);
     if(!reply)return {ok:false,error:chatApiMessage('empty')};
@@ -735,7 +750,10 @@ ipcMain.handle('ai-chat', async (_event, rawMessage) => {
       try{win.show();win.webContents.send('pet-command',`say:${reply.slice(0,120)}`)}catch{}
     }
     return {ok:true,reply,history:chatHistory};
-  }catch(error){return {ok:false,error:chatApiMessage(error?.name==='TimeoutError'?'timeout':'network')};}
+  }catch(error){
+    if(revision!==chatHistoryRevision)return {ok:false,cancelled:true};
+    return {ok:false,error:chatApiMessage(error?.name==='TimeoutError'?'timeout':'network')};
+  }
 });
 ipcMain.on('pet-toggle', togglePet);
 ipcMain.on('control-hide', () => controlWin?.hide());

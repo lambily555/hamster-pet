@@ -29,11 +29,22 @@ for (const [message, expected] of cases) {
 
 context.settings.townMainProfile={id:'new-main',name:'糯糯',birthDate:'2026-01-03',sex:'female',weight:'28克'};context.settings.syncTownProfile=true;assert.match(context.reply('你叫什么'),/糯糯/);assert.match(context.reply('你的生日'),/2026-01-03/);context.settings.syncTownProfile=false;assert.match(context.reply('你叫什么'),/鼠鼠/);assert.match(context.reply('你的生日'),/2024/);console.log('Home chat identity follows profile preference');
 
+const saveSource=source.slice(source.indexOf('function saveSettings('),source.indexOf('function localDate('));
+let persisted, notified=false;
+const destroyed={isDestroyed:()=>true,webContents:{get send(){throw Error('Unexpected access')}}};
+const windowContext={settings:{},settingsPath:()=>'',fs:{writeFileSync:(_,value)=>{persisted=JSON.parse(value)}},win:destroyed,controlWin:{isDestroyed:()=>false,webContents:{isDestroyed:()=>false,send:()=>{notified=true}}}};
+vm.runInNewContext(saveSource,windowContext);
+windowContext.saveSettings({mood:70});
+assert.equal(persisted.mood,70);
+assert(notified);
+windowContext.win={isDestroyed:()=>false,webContents:{isDestroyed:()=>false,send:()=>{throw Error('Object has been destroyed')}}};
+assert.equal(windowContext.saveSettings({mood:80}).mood,80);
+
 const handlers=new Map();
 let response,request,saveCount=0;
 const apiContext={URL,AbortSignal,win:null,identity:{home:()=>({name:'Test'})},settings:{chatMode:'ai',interfaceLanguage:'en'},saveSettings(next){saveCount++;return Object.assign(apiContext.settings,next)},ipcMain:{handle:(name,fn)=>handlers.set(name,fn)},net:{fetch:async(...args)=>{request=args;return response}}};
 vm.createContext(apiContext);
-vm.runInContext(source.slice(source.indexOf('function chatCompletionUrl('),source.indexOf("ipcMain.on('pet-toggle'")),apiContext);
+vm.runInContext(source.slice(source.indexOf('let chatHistoryRevision='),source.indexOf('function chatCompletionUrl(')).split('function ')[0]+source.slice(source.indexOf('function chatCompletionUrl('),source.indexOf("ipcMain.on('pet-toggle'")),apiContext);
 const validate=handlers.get('ai-settings-validate'),chat=handlers.get('ai-chat');
 const input={aiBaseUrl:' https://api.groq.com/openai/v1/chat/completions/ ',aiModel:'openai/gpt-oss-20b',aiApiKey:'mock'};
 const reply=(status,data)=>({status,ok:status>=200&&status<300,json:async()=>data});
@@ -64,5 +75,12 @@ const reply=(status,data)=>({status,ok:status>=200&&status<300,json:async()=>dat
     assert.equal(request[0],'https://api.groq.com/openai/v1/chat/completions');
     assert(JSON.parse(request[1].body).messages[0].content.includes(prompt));
   }
-  console.log('API configuration validation, credential handling and response language passed');
+  let finish;
+  apiContext.net.fetch=()=>new Promise(resolve=>{finish=resolve});
+  const pending=chat(null,'Reply after clear');
+  await handlers.get('ai-chat-clear')();
+  finish(reply(200,{choices:[{message:{content:'Late reply'}}]}));
+  assert.equal((await pending).cancelled,true);
+  assert.equal(apiContext.settings.chatHistory.length,0);
+  console.log('API validation, reply language, clearing in-flight chat and destroyed-window saves passed');
 })().catch(error=>{console.error(error);process.exitCode=1});

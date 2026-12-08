@@ -1887,3 +1887,4 @@ guci这季的小包？我拿来装瓜子皮的，正好配我家垃圾桶。|Tha
 已验证密钥和模型，设置已保存。|Key and model verified. Settings saved.|Clave y modelo verificados. Configuración guardada.
 设置已保存，此接口不提供模型列表。|Settings saved. This endpoint does not provide a model list.|Configuración guardada. Este servicio no ofrece una lista de modelos.
 无法保存接口设置，请重试。|Could not save API settings. Try again.|No se pudo guardar la configuración de la API. Inténtalo de nuevo.
+清空聊天失败，请重试。|Could not clear the chat. Try again.|No se pudo borrar el chat. Inténtalo de nuevo.

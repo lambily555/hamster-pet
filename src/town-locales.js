@@ -1869,7 +1869,8 @@ TownI18n.add({
     "正在验证接口配置。": "Checking API settings.",
     "已验证密钥和模型，设置已保存。": "Key and model verified. Settings saved.",
     "设置已保存，此接口不提供模型列表。": "Settings saved. This endpoint does not provide a model list.",
-    "无法保存接口设置，请重试。": "Could not save API settings. Try again."
+    "无法保存接口设置，请重试。": "Could not save API settings. Try again.",
+    "清空聊天失败，请重试。": "Could not clear the chat. Try again."
   },
   "es": {
     "鼠鼠小镇": "Pueblo Hámster",
@@ -3740,6 +3741,7 @@ TownI18n.add({
     "正在验证接口配置。": "Verificando la configuración de la API.",
     "已验证密钥和模型，设置已保存。": "Clave y modelo verificados. Configuración guardada.",
     "设置已保存，此接口不提供模型列表。": "Configuración guardada. Este servicio no ofrece una lista de modelos.",
-    "无法保存接口设置，请重试。": "No se pudo guardar la configuración de la API. Inténtalo de nuevo."
+    "无法保存接口设置，请重试。": "No se pudo guardar la configuración de la API. Inténtalo de nuevo.",
+    "清空聊天失败，请重试。": "No se pudo borrar el chat. Inténtalo de nuevo."
   }
 });

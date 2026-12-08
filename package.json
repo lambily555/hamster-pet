@@ -1,6 +1,6 @@
 {
   "name": "momo-desktop-pet",
-  "version": "1.6.27",
+  "version": "1.6.28",
   "private": true,
   "description": "A tiny privacy-friendly hamster desktop companion",
   "main": "src/main.js",
@@ -12,8 +12,8 @@
     "test": "node scripts/test-ci.js"
   },
   "devDependencies": {
-    "electron": "^37.2.0",
-    "electron-builder": "^26.0.12",
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0",
     "esbuild": "^0.28.2"
   },
   "build": {

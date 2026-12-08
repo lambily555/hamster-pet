@@ -11,7 +11,7 @@ for(const name of ['bridge.js','mobile.js','mobile.css'])fs.copyFileSync(path.jo
 const source=fs.readFileSync(path.join(root,'src/main.js'),'utf8');
 const ast=acorn.parse(source,{ecmaVersion:'latest',sourceType:'script'});
 const functions=['localDate','recordActivity','diaryFor','localHamsterReply','chatCompletionUrl','chatCompletionText','chatApiMessage','chatApiError'];
-const variables=['defaultShortcuts','defaultSettings','sessionStartedAt'];
+const variables=['defaultShortcuts','defaultSettings','sessionStartedAt','chatHistoryRevision'];
 const channels=['settings-get','settings-save','ai-chat-clear','ai-settings-validate','ai-chat','feed-pet','diary-get','diary-list','home-overview','action-rename'];
 const selected=[];
 for(const name of variables){const node=ast.body.find(n=>n.type==='VariableDeclaration'&&n.declarations.some(d=>d.id.name===name));if(!node)throw Error(`Missing shared variable ${name}`);selected.push(source.slice(node.start,node.end));}

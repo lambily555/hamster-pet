@@ -163,15 +163,18 @@ $('#saveAI').onclick=async()=>{
   finally{button.disabled=false;inputs.forEach(input=>input.readOnly=false)}
 };
 document.querySelectorAll('[data-chat-mode]').forEach(button=>button.onclick=async()=>{await save({chatMode:button.dataset.chatMode});$('#chatStatus').textContent=button.dataset.chatMode==='local'?'已切换到免费本地聊天，不会产生费用。':'已切换到 AI 智能聊天，请确认接口设置可用。'});
+let chatRequestRevision=0;
 async function sendChat(){
   const input=$('#chatInput'),message=input.value.trim();
   if(!message||$('#sendChat').disabled)return;
+  const revision=++chatRequestRevision;
   $('#sendChat').disabled=true;
   $('#chatStatus').textContent=(settings.chatMode||'local')==='local'?'鼠鼠正在认真理解你说的话……':'鼠鼠正在通过 AI 思考怎么回答……';
   const pending={role:'user',content:message};
   settings={...settings,chatHistory:[...(settings.chatHistory||[]),pending]};renderChat();
   try{
     const result=await window.petAPI.chat(message);
+    if(revision!==chatRequestRevision||result?.cancelled)return;
     if(result?.ok){
       settings={...settings,chatHistory:result.history};renderChat();
       if(input.value.trim()===message)input.value='';
@@ -182,12 +185,25 @@ async function sendChat(){
       $('#chatStatus').textContent=`发送失败，原消息已保留：${result?.error||'聊天暂时没有响应'}`;
     }
   }catch(error){
+    if(revision!==chatRequestRevision)return;
     settings={...settings,chatHistory:(settings.chatHistory||[]).slice(0,-1)};renderChat();
     input.value=message;input.focus();
     $('#chatStatus').textContent=`发送失败，原消息已保留：${error?.message||'未知错误'}`;
-  }finally{$('#sendChat').disabled=false}
+  }finally{if(revision===chatRequestRevision)$('#sendChat').disabled=false}
 }
-$('#sendChat').onclick=sendChat;$('#chatInput').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat()}};$('#clearChat').onclick=async()=>{settings=await window.petAPI.clearChat();renderChat();$('#chatStatus').textContent='聊天记录已清空。'};
+$('#sendChat').onclick=sendChat;$('#chatInput').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat()}};$('#clearChat').onclick=async()=>{
+  const button=$('#clearChat');
+  button.disabled=true;
+  try{
+    settings=await window.petAPI.clearChat();
+    chatRequestRevision++;
+    $('#sendChat').disabled=false;
+    renderChat();
+    $('#chatStatus').textContent=TownI18n.t('聊天记录已清空。');
+  }catch{
+    $('#chatStatus').textContent=TownI18n.t('清空聊天失败，请重试。');
+  }finally{button.disabled=false}
+};
 $('#heroPet').onclick=()=>{window.petAPI.petCommand('pet');$('#heroBubble').textContent='嘿嘿，摸到我啦～';$('#heroBubble').classList.add('pop');setTimeout(()=>{$('#heroBubble').classList.remove('pop');$('#heroBubble').textContent='我在这里陪你～'},2200)};
 document.querySelectorAll('.nav button').forEach(button=>button.onclick=()=>{setPanel(button.dataset.panel);if(button.dataset.panel==='diary')showDiary($('#diaryDate').value||today())});
 document.querySelectorAll('[data-feature-panel]').forEach(button=>button.onclick=()=>{const panel=button.dataset.featurePanel;setPanel(panel);if(panel==='diary')showDiary($('#diaryDate').value||today())});
