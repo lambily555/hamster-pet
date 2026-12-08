@@ -463,8 +463,14 @@ function init() {
 function enterScene(){
   if(window.TownApp||document.body.dataset.currentPanel!=='town')return;
   panelObserver.disconnect();
-  init();
-  window.dispatchEvent(new Event('town-scene-ready'));
+  try{
+    init();
+    if(!window.TownApp)throw new Error('Town scene did not initialize');
+    window.dispatchEvent(new Event('town-scene-ready'));
+  }catch(error){
+    console.error('Town scene initialization failed',error);
+    window.dispatchEvent(new Event('town-scene-failed'));
+  }
 }
 const panelObserver=new MutationObserver(()=>{
   if(document.body.dataset.currentPanel!=='town')return;

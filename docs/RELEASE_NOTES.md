@@ -1,3 +1,8 @@
+## v1.6.30
+
+- 修复世界地图进入小镇的页面切换，等待小镇场景初始化完成。
+- Open town in a fresh page and keep the loading screen until the scene is ready.
+
 ## v1.6.29
 
 - 从主页进入三维世界地图，点击小镇或森林单独加载。减少小镇远景室内绘制和阴影刷新，隐藏窗口暂停小镇绘制。

@@ -49954,8 +49954,14 @@ void main() {
   function enterScene() {
     if (window.TownApp || document.body.dataset.currentPanel !== "town") return;
     panelObserver.disconnect();
-    init();
-    window.dispatchEvent(new Event("town-scene-ready"));
+    try {
+      init();
+      if (!window.TownApp) throw new Error("Town scene did not initialize");
+      window.dispatchEvent(new Event("town-scene-ready"));
+    } catch (error2) {
+      console.error("Town scene initialization failed", error2);
+      window.dispatchEvent(new Event("town-scene-failed"));
+    }
   }
   var panelObserver = new MutationObserver(() => {
     if (document.body.dataset.currentPanel !== "town") return;
