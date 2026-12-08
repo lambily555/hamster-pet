@@ -642,9 +642,64 @@ function localHamsterReply(message){
   return `我认真看了你说的“${message.slice(0,38)}”，但我还没有完全听懂你的意思。你可以说得具体一点，或者问我心情、吃饭、跑轮和今天在做什么。`;
 }
 function chatCompletionUrl(value){
-  const base=String(value||'').trim().replace(/\/+$/,'');
-  return /\/chat\/completions$/i.test(base)?base:`${base}/chat/completions`;
+  const raw=String(value||'').trim();
+  let url;
+  try{url=new URL(raw)}catch{throw new Error('url')}
+  const local=['localhost','127.0.0.1','[::1]'].includes(url.hostname);
+  if((url.protocol!=='https:'&&!(local&&url.protocol==='http:'))||url.username||url.password||/[?#]/.test(raw))throw new Error('url');
+  let path=url.pathname.replace(/\/+$/,'');
+  if(/\/(?:models|responses|messages|completions|generateContent)$/i.test(path)&&!/\/chat\/completions$/i.test(path))throw new Error('url');
+  const official=({'api.openai.com':'/v1','api.groq.com':'/openai/v1','api.anthropic.com':'/v1','generativelanguage.googleapis.com':'/v1beta/openai','api.deepseek.com':''})[url.hostname];
+  if(!path&&official!==undefined)path=official;
+  if(official!==undefined&&path.replace(/\/chat\/completions$/i,'')!==official&&!(url.hostname==='api.deepseek.com'&&/^(?:\/v1|\/beta)(?:\/chat\/completions)?$/i.test(path)))throw new Error('url');
+  url.pathname=/\/chat\/completions$/i.test(path)?path:path+'/chat/completions';
+  return url.toString();
 }
+function chatApiMessage(code,locale=settings.interfaceLanguage){
+  const index=locale==='en'?1:locale==='es'?2:0;
+  const messages={
+    url:['请输入 HTTPS API 基础地址或完整的 chat/completions 地址，去掉查询参数。','Enter an HTTPS API base URL or full chat/completions URL without query parameters.','Introduce una URL HTTPS base o de chat/completions sin parámetros.'],
+    incomplete:['请填写 API 地址、模型和密钥。','Enter the API URL, model and key.','Introduce la URL, el modelo y la clave.'],
+    expired:['API 密钥已过期，请重新生成并保存。','The API key expired. Create and save a new key.','La clave de API caducó. Crea y guarda una nueva.'],
+    auth:['密钥无效或账号无访问权限，请检查密钥与服务商是否一致。','The key is invalid or lacks access. Verify the key and provider.','La clave no es válida o no tiene acceso. Verifica la clave y el proveedor.'],
+    model:['该密钥的模型列表中没有这个模型，请检查模型 ID。','This model is not listed for this key. Check the model ID.','Este modelo no aparece para esta clave. Verifica su ID.'],
+    quota:['接口额度不足或请求过于频繁，请检查服务商控制台。','Quota exceeded or rate limited. Check the provider dashboard.','Cuota agotada o límite de solicitudes. Consulta el panel del proveedor.'],
+    timeout:['接口连接超时，请稍后重试。','The API connection timed out. Try again.','La conexión con la API tardó demasiado. Inténtalo de nuevo.'],
+    network:['无法连接接口，请检查网络和接口地址。','Cannot reach the API. Check your connection and API URL.','No se pudo conectar a la API. Revisa la conexión y la URL.'],
+    response:['接口返回了无法识别的内容，请检查地址和模型。','The API returned an unexpected response. Check the URL and model.','La API devolvió una respuesta inesperada. Revisa la URL y el modelo.'],
+    empty:['模型没有返回可显示的回复，请检查模型或重试。','The model returned no visible reply. Check the model or try again.','El modelo no devolvió texto. Verifica el modelo o inténtalo de nuevo.'],
+    rejected:['接口拒绝了请求，请检查地址、模型和服务商配置。','The API rejected the request. Check the URL, model and provider settings.','La API rechazó la solicitud. Revisa la URL, el modelo y la configuración.']
+  };
+  return (messages[code]||messages.rejected)[index];
+}
+function chatApiError(status,data){
+  if(data?.error?.code==='expired_api_key')return 'expired';
+  if(status===401||status===403)return 'auth';
+  if(status===402||status===429)return 'quota';
+  if(data?.error?.code==='model_not_found')return 'model';
+  return 'rejected';
+}
+ipcMain.handle('ai-settings-validate',async (_event,next)=>{
+  const model=String(next?.aiModel||'').trim(),key=String(next?.aiApiKey||'').trim(),base=String(next?.aiBaseUrl||'').trim();
+  if(!model||!key||!base)return {ok:false,error:chatApiMessage('incomplete')};
+  let url;
+  try{url=chatCompletionUrl(base)}catch{return {ok:false,error:chatApiMessage('url')}}
+  let verified=false;
+  try{
+    const response=await net.fetch(url.replace(/\/chat\/completions$/i,'/models'),{headers:{Authorization:'Bearer '+key},redirect:'error',signal:AbortSignal.timeout(12000)});
+    const missingList=response.status===404||response.status===405;
+    if(missingList&&['api.openai.com','api.groq.com','api.deepseek.com'].includes(new URL(url).hostname))return {ok:false,error:chatApiMessage('response')};
+    if(!missingList){
+      const data=await response.json().catch(()=>null);
+      if(!response.ok)return {ok:false,error:chatApiMessage(chatApiError(response.status,data))+' (HTTP '+response.status+')'};
+      if(!Array.isArray(data?.data))return {ok:false,error:chatApiMessage('response')};
+      if(!data.data.some(item=>item?.id===model))return {ok:false,error:chatApiMessage('model')};
+      verified=true;
+    }
+  }catch(error){return {ok:false,error:chatApiMessage(error?.name==='TimeoutError'?'timeout':'network')}}
+  const saved=saveSettings({aiBaseUrl:url.replace(/\/chat\/completions$/i,''),aiModel:model,aiApiKey:key});
+  return {ok:true,verified,settings:saved};
+});
 function chatCompletionText(content){
   if(typeof content==='string')return content.trim();
   if(!Array.isArray(content))return '';
@@ -662,23 +717,25 @@ ipcMain.handle('ai-chat', async (_event, rawMessage) => {
     return {ok:true,reply,history:chatHistory,mode:'local'};
   }
   const apiKey=String(settings.aiApiKey||'').trim(),base=String(settings.aiBaseUrl||'').trim().replace(/\/+$/,''),model=String(settings.aiModel||'').trim();
-  if(!apiKey||!base||!model)return {ok:false,error:'请先填写并保存 API 地址、模型和 API Key。'};
+  if(!apiKey||!base||!model)return {ok:false,error:chatApiMessage('incomplete')};
+  let url;
+  try{url=chatCompletionUrl(base)}catch{return {ok:false,error:chatApiMessage('url')}}
   const recent=(settings.chatHistory||[]).filter(x=>x&&['user','assistant'].includes(x.role)&&typeof x.content==='string').slice(-20);
   const profile=identity.home(settings);
-  const system=`你是用户的桌面仓鼠“${profile.name}”，${profile.sex==='male'?'公鼠':'母鼠'}，${profile.birthDate}出生，体重${profile.weight}，喜欢${profile.favorite}。当前心情${settings.mood}%，饱食度${settings.hunger}%。你必须先理解用户最后一句话再回答，紧扣当前话题并参考上下文；不知道就坦白说没听懂，绝不随机换话题或编造事实。语气亲近自然，像可爱但不幼稚的小仓鼠，每次用简短中文回答，通常1至3句，不要使用Markdown，不要声称自己能做现实中做不到的事。`;
+  const system=`你是用户的桌面仓鼠“${profile.name}”，${profile.sex==='male'?'公鼠':'母鼠'}，${profile.birthDate}出生，体重${profile.weight}，喜欢${profile.favorite}。当前心情${settings.mood}%，饱食度${settings.hunger}%。你必须先理解用户最后一句话再回答，紧扣当前话题并参考上下文；不知道就坦白说没听懂，绝不随机换话题或编造事实。语气亲近自然，像可爱但不幼稚的小仓鼠，每次用简短的${({en:"英语",es:"西班牙语"})[settings.interfaceLanguage]||"中文"}回答，通常1至3句，不要使用Markdown，不要声称自己能做现实中做不到的事。`;
   try{
-    const response=await net.fetch(chatCompletionUrl(base),{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${apiKey}`},body:JSON.stringify({model,messages:[{role:'system',content:system},...recent,{role:'user',content:message}]}),signal:AbortSignal.timeout(30000)});
+    const response=await net.fetch(url,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json','Authorization':`Bearer ${apiKey}`},body:JSON.stringify({model,messages:[{role:'system',content:system},...recent,{role:'user',content:message}]}),signal:AbortSignal.timeout(30000)});
     const data=await response.json().catch(()=>({}));
-    if(!response.ok)throw new Error(data?.error?.message||`接口请求失败（${response.status}）`);
+    if(!response.ok)return {ok:false,error:chatApiMessage(chatApiError(response.status,data))+' (HTTP '+response.status+')'};
     const reply=chatCompletionText(data?.choices?.[0]?.message?.content);
-    if(!reply)throw new Error('接口没有返回鼠鼠的回复');
+    if(!reply)return {ok:false,error:chatApiMessage('empty')};
     const chatHistory=[...recent,{role:'user',content:message},{role:'assistant',content:reply}].slice(-20);
     saveSettings({chatHistory});
     if(win&&!win.isDestroyed()&&!win.webContents.isDestroyed()){
       try{win.show();win.webContents.send('pet-command',`say:${reply.slice(0,120)}`)}catch{}
     }
     return {ok:true,reply,history:chatHistory};
-  }catch(error){return {ok:false,error:error?.name==='TimeoutError'?'等待回复超时，请检查网络后重试。':String(error?.message||error)};}
+  }catch(error){return {ok:false,error:chatApiMessage(error?.name==='TimeoutError'?'timeout':'network')};}
 });
 ipcMain.on('pet-toggle', togglePet);
 ipcMain.on('control-hide', () => controlWin?.hide());

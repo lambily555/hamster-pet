@@ -28,3 +28,41 @@ for (const [message, expected] of cases) {
 }
 
 context.settings.townMainProfile={id:'new-main',name:'糯糯',birthDate:'2026-01-03',sex:'female',weight:'28克'};context.settings.syncTownProfile=true;assert.match(context.reply('你叫什么'),/糯糯/);assert.match(context.reply('你的生日'),/2026-01-03/);context.settings.syncTownProfile=false;assert.match(context.reply('你叫什么'),/鼠鼠/);assert.match(context.reply('你的生日'),/2024/);console.log('Home chat identity follows profile preference');
+
+const handlers=new Map();
+let response,request,saveCount=0;
+const apiContext={URL,AbortSignal,win:null,identity:{home:()=>({name:'Test'})},settings:{chatMode:'ai',interfaceLanguage:'en'},saveSettings(next){saveCount++;return Object.assign(apiContext.settings,next)},ipcMain:{handle:(name,fn)=>handlers.set(name,fn)},net:{fetch:async(...args)=>{request=args;return response}}};
+vm.createContext(apiContext);
+vm.runInContext(source.slice(source.indexOf('function chatCompletionUrl('),source.indexOf("ipcMain.on('pet-toggle'")),apiContext);
+const validate=handlers.get('ai-settings-validate'),chat=handlers.get('ai-chat');
+const input={aiBaseUrl:' https://api.groq.com/openai/v1/chat/completions/ ',aiModel:'openai/gpt-oss-20b',aiApiKey:'mock'};
+const reply=(status,data)=>({status,ok:status>=200&&status<300,json:async()=>data});
+(async()=>{
+  assert.equal((await validate(null,{...input,aiBaseUrl:'https://example.org/v1?param=1'})).ok,false);
+  assert.equal((await validate(null,{...input,aiBaseUrl:'http://example.org/v1'})).ok,false);
+  assert.equal((await validate(null,{...input,aiBaseUrl:'https://example.org/v1/responses'})).ok,false);
+  assert.equal(apiContext.chatCompletionUrl('http://127.0.0.1:11434/v1'),'http://127.0.0.1:11434/v1/chat/completions');
+  response=reply(401,{error:{code:'expired_api_key',message:'secret provider message'}});
+  assert.match((await validate(null,input)).error,/expired/);
+  response=reply(200,{data:[{id:'different'}]});
+  assert.equal((await validate(null,input)).ok,false);
+  assert.equal(saveCount,0);
+  response=reply(200,{data:[{id:input.aiModel}]});
+  assert.equal((await validate(null,input)).verified,true);
+  assert.equal(request[0],'https://api.groq.com/openai/v1/models');
+  assert.equal(request[1].redirect,'error');
+  assert.equal(apiContext.settings.aiBaseUrl,'https://api.groq.com/openai/v1');
+  response=reply(405,{});
+  assert.equal((await validate(null,input)).ok,false);
+  assert.equal((await validate(null,{...input,aiBaseUrl:'https://example.org/v1'})).verified,false);
+  response=reply(200,{data:[{id:input.aiModel}]});
+  await validate(null,input);
+  for(const [lang,prompt] of [['en','英语'],['es','西班牙语'],['zh','中文']]){
+    apiContext.settings.interfaceLanguage=lang;
+    response=reply(200,{choices:[{message:{content:[{text:'OK'}]}}]});
+    assert.equal((await chat(null,'Hello')).reply,'OK');
+    assert.equal(request[0],'https://api.groq.com/openai/v1/chat/completions');
+    assert(JSON.parse(request[1].body).messages[0].content.includes(prompt));
+  }
+  console.log('API configuration validation, credential handling and response language passed');
+})().catch(error=>{console.error(error);process.exitCode=1});

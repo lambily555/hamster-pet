@@ -74,7 +74,9 @@ const formActionLibrary={
 };
 let selectedActionForm='3d';
 function escapeHtml(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML}
-function render(){if(!settings)return;['keyboardReaction','idleWheel','randomTalk','soundEnabled'].forEach(k=>$('#'+k).checked=!!settings[k]);if($('#pawTrailEnabled'))$('#pawTrailEnabled').checked=settings.pawTrailEnabled!==false;$('#idleDelay').value=settings.idleDelay;$('#delayText').textContent=settings.idleDelay;$('#mood').textContent=settings.mood+'%';$('#hunger').textContent=settings.hunger+'%';$('#moodBar').style.width=settings.mood+'%';$('#hungerBar').style.width=settings.hunger+'%';document.querySelectorAll('[data-outfit]').forEach(b=>b.classList.toggle('active',b.dataset.outfit===settings.outfit));document.querySelectorAll('[data-form]').forEach(b=>b.classList.toggle('active',b.dataset.form===(settings.petForm||'3d')));$('#lineList').innerHTML=(settings.customLines||[]).map((x,i)=>`<div class="line"><span>${escapeHtml(x)}</span><button data-remove="${i}">删除</button></div>`).join('')||'<p class="hint">还没有自定义台词</p>';if($('#aiBaseUrl')&&document.activeElement!==$('#aiBaseUrl'))$('#aiBaseUrl').value=settings.aiBaseUrl||'https://api.openai.com/v1';if($('#aiModel')&&document.activeElement!==$('#aiModel'))$('#aiModel').value=settings.aiModel||'gpt-4o-mini';if($('#aiApiKey')&&document.activeElement!==$('#aiApiKey'))$('#aiApiKey').value=settings.aiApiKey||'';const mode=settings.chatMode||'local';document.querySelectorAll('[data-chat-mode]').forEach(b=>b.classList.toggle('active',b.dataset.chatMode===mode));if($('#aiSettings'))$('#aiSettings').classList.toggle('enabled',mode==='ai');if($('#keyNote'))$('#keyNote').textContent=mode==='ai'?'🔒 AI 模式使用你自己的接口额度，Key 只保存在这台电脑。':'🏠 当前为免费本地模式，不联网，也不会产生任何 API 费用。';renderChat();renderActionLibrary()}
+let apiSettingsDirty=false;
+for(const id of ['aiBaseUrl','aiModel','aiApiKey'])$('#'+id).addEventListener('input',()=>{apiSettingsDirty=true});
+function render(){if(!settings)return;['keyboardReaction','idleWheel','randomTalk','soundEnabled'].forEach(k=>$('#'+k).checked=!!settings[k]);if($('#pawTrailEnabled'))$('#pawTrailEnabled').checked=settings.pawTrailEnabled!==false;$('#idleDelay').value=settings.idleDelay;$('#delayText').textContent=settings.idleDelay;$('#mood').textContent=settings.mood+'%';$('#hunger').textContent=settings.hunger+'%';$('#moodBar').style.width=settings.mood+'%';$('#hungerBar').style.width=settings.hunger+'%';document.querySelectorAll('[data-outfit]').forEach(b=>b.classList.toggle('active',b.dataset.outfit===settings.outfit));document.querySelectorAll('[data-form]').forEach(b=>b.classList.toggle('active',b.dataset.form===(settings.petForm||'3d')));$('#lineList').innerHTML=(settings.customLines||[]).map((x,i)=>`<div class="line"><span>${escapeHtml(x)}</span><button data-remove="${i}">删除</button></div>`).join('')||'<p class="hint">还没有自定义台词</p>';if(!apiSettingsDirty&&$('#aiBaseUrl')&&document.activeElement!==$('#aiBaseUrl'))$('#aiBaseUrl').value=settings.aiBaseUrl||'https://api.openai.com/v1';if(!apiSettingsDirty&&$('#aiModel')&&document.activeElement!==$('#aiModel'))$('#aiModel').value=settings.aiModel||'gpt-4o-mini';if(!apiSettingsDirty&&$('#aiApiKey')&&document.activeElement!==$('#aiApiKey'))$('#aiApiKey').value=settings.aiApiKey||'';const mode=settings.chatMode||'local';document.querySelectorAll('[data-chat-mode]').forEach(b=>b.classList.toggle('active',b.dataset.chatMode===mode));if($('#aiSettings'))$('#aiSettings').classList.toggle('enabled',mode==='ai');if($('#keyNote'))$('#keyNote').textContent=mode==='ai'?'🔒 AI 模式使用你自己的接口额度，Key 只保存在这台电脑。':'🏠 当前为免费本地模式，不联网，也不会产生任何 API 费用。';renderChat();renderActionLibrary()}
 function renderChat(){if(!$('#chatMessages')||!settings)return;const history=settings.chatHistory||[],mode=settings.chatMode||'local',emptyHint=mode==='local'?'现在就可以免费和鼠鼠说话啦。':'填写并保存接口设置后，就可以使用 AI 聊天。';$('#chatMessages').innerHTML=history.length?history.map(x=>`<div class="chat-message ${x.role==='user'?'user':'mouse'}"><b>${x.role==='user'?'你':escapeHtml(PetIdentity.home(settings).name)}</b><p>${escapeHtml(x.content)}</p></div>`).join(''):`<p class="hint">${escapeHtml(PetIdentity.reference(emptyHint,PetIdentity.home(settings).name))}</p>`;$('#chatMessages').scrollTop=$('#chatMessages').scrollHeight}
 async function save(p){settings=await window.petAPI.saveSettings(p);render();syncUnifiedSettings();applyLanguage();return settings}
 function today(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
@@ -143,7 +145,23 @@ const petFormMessage=form=>form==='3d'?'已切换为 3D 模型，可按住鼠鼠
 const nextPetForm=form=>({'3d':'ai-drama','ai-drama':'real','real':'3d'}[form]||'3d');
 document.querySelectorAll('[data-form]').forEach(b=>b.onclick=async()=>{await save({petForm:b.dataset.form});$('#formHint').textContent=petFormMessage(b.dataset.form)});
 $('#addLine').onclick=()=>{const v=$('#newLine').value.trim();if(!v)return;save({customLines:[...(settings.customLines||[]),v]});$('#newLine').value=''};$('#lineList').onclick=e=>{if(e.target.dataset.remove!==undefined){const a=[...settings.customLines];a.splice(Number(e.target.dataset.remove),1);save({customLines:a})}};$('#togglePet').onclick=()=>window.petAPI.togglePet();
-$('#saveAI').onclick=async()=>{await save({aiBaseUrl:$('#aiBaseUrl').value.trim(),aiModel:$('#aiModel').value.trim(),aiApiKey:$('#aiApiKey').value.trim()});$('#chatStatus').textContent='AI 对话设置已保存在这台电脑。'};
+$('#saveAI').onclick=async()=>{
+  const button=$('#saveAI'),status=$('#chatStatus'),inputs=['aiBaseUrl','aiModel','aiApiKey'].map(id=>$('#'+id));
+  const [aiBaseUrl,aiModel,aiApiKey]=inputs.map(input=>input.value.trim());
+  button.disabled=true;
+  inputs.forEach(input=>input.readOnly=true);
+  status.textContent=TownI18n.t('正在验证接口配置。');
+  try{
+    const result=await window.petAPI.validateChatSettings({aiBaseUrl,aiModel,aiApiKey});
+    if(!result.ok){status.textContent=result.error;return}
+    settings=result.settings;
+    apiSettingsDirty=false;
+    inputs[0].value=settings.aiBaseUrl;
+    render();
+    status.textContent=TownI18n.t(result.verified?'已验证密钥和模型，设置已保存。':'设置已保存，此接口不提供模型列表。');
+  }catch{status.textContent=TownI18n.t('无法保存接口设置，请重试。')}
+  finally{button.disabled=false;inputs.forEach(input=>input.readOnly=false)}
+};
 document.querySelectorAll('[data-chat-mode]').forEach(button=>button.onclick=async()=>{await save({chatMode:button.dataset.chatMode});$('#chatStatus').textContent=button.dataset.chatMode==='local'?'已切换到免费本地聊天，不会产生费用。':'已切换到 AI 智能聊天，请确认接口设置可用。'});
 async function sendChat(){
   const input=$('#chatInput'),message=input.value.trim();

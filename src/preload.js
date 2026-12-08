@@ -31,6 +31,7 @@ contextBridge.exposeInMainWorld('petAPI', {
   ,renameAction: (id, name) => ipcRenderer.invoke('action-rename', id, name)
   ,petCommand: (command) => ipcRenderer.send('pet-command', command)
   ,onPetCommand: (callback) => ipcRenderer.on('pet-command', (_event, command) => callback(command))
+  ,validateChatSettings: (settings) => ipcRenderer.invoke('ai-settings-validate', settings)
   ,chat: (message) => ipcRenderer.invoke('ai-chat', message)
   ,clearChat: () => ipcRenderer.invoke('ai-chat-clear')
   ,chooseFeedbackFiles: () => ipcRenderer.invoke('feedback-choose-files')

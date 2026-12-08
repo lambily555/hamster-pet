@@ -29,7 +29,7 @@
   getSettings:invoke('settings-get'),saveSettings:invoke('settings-save'),
   onSettings:on('settings-updated'),feed:invoke('feed-pet'),onFed:on('fed'),
   getDiary:invoke('diary-get'),getDiaryList:invoke('diary-list'),getOverview:invoke('home-overview'),
-  chat:invoke('ai-chat'),clearChat:invoke('ai-chat-clear'),renameAction:invoke('action-rename'),
+  validateChatSettings:invoke('ai-settings-validate'),chat:invoke('ai-chat'),clearChat:invoke('ai-chat-clear'),renameAction:invoke('action-rename'),
   recordActivity:type=>recordActivity(type),reportStatus:status=>emit('pet-status',status),onStatus:on('pet-status'),
   hide:()=>{const f=document.querySelector('#mobileCompanion');if(f)f.hidden=true;},togglePet:toggle,hideControl:()=>history.back(),
   petCommand:command=>{if(command==='toggle')return toggle();show();emit('pet-command',command);},onPetCommand:on('pet-command'),
