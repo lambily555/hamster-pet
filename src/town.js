@@ -1,7 +1,8 @@
 import {shelter} from './town-umbrella.js';
 import {createTownSky} from './town-sky.js';
 import {createTownMeadow} from './town-meadow.js';
-import {installKnowledgeForest,createKnowledgeForestLandscape} from './knowledge-forest.js';
+import {showWorld} from './world-map.js';
+import {installKnowledgeForest} from './knowledge-forest.js';
 import './town-phone-model.js';
 import {selectTrialResidents,applyTrialResident,animateTrialResident,queueResidentModel} from './town-resident-models.js';
 import {createBoundaryTrees} from './town-trees.js';
@@ -127,9 +128,37 @@ function hamster(coat='three-line') {
   }
 window.createTownResidentPortraits=residentPortraits;
 
-function init() {
+  const gaitRotation=new THREE.Quaternion(),gaitEuler=new THREE.Euler();
+  function poseBone(rig,name,x=0,y=0,z=0){const joint=rig.userData.bones?.[`mixamorig:${name}`];if(!joint)return;joint.bone.quaternion.copy(joint.base).multiply(gaitRotation.setFromEuler(gaitEuler.set(x,y,z)))}
+  function walk(rig,time,phase,x,z,actor=null){
+    const cycle=(time+phase)%14,travel=9.5,raw=Math.min(cycle,travel)/travel,eased=raw*raw*(3-2*raw),progress=eased*Math.PI*2,moving=actor?actor.moving:cycle<travel,blend=moving?(actor?1:Math.min(1,Math.sin(raw*Math.PI)*4)):0;
+    rig.position.set(actor?x:x+Math.sin(progress)*.55,.035,actor?z:z+Math.cos(progress)*.22);
+    if(actor)rig.rotation.y=actor.heading;else if(moving&&blend>.03)rig.rotation.y=Math.atan2(.55*Math.cos(progress),-.22*Math.sin(progress));
+    const step=actor?time*8:progress*5.5;const frontLeft=Math.sin(step)*blend,frontRight=-frontLeft,hindLeft=frontRight,hindRight=frontLeft;
+    const lift=value=>Math.max(0,value),plant=value=>Math.max(0,-value);
+    rig.userData.walkBob=Math.abs(Math.sin(step*2))*.004*blend;rig.position.y+=rig.userData.walkBob;
+    const model=rig.userData.model;if(model){const base=rig.userData.modelBase;model.rotation.set(base.x+.035*blend,base.y,base.z+Math.sin(step)*.012*blend)}
+    poseBone(rig,'LeftArm',frontLeft*.48-.08*blend,0,-.05*blend);poseBone(rig,'RightArm',frontRight*.48-.08*blend,0,.05*blend);
+    poseBone(rig,'LeftForeArm',-.12*blend-lift(frontLeft)*.58+plant(frontLeft)*.1);poseBone(rig,'RightForeArm',-.12*blend-lift(frontRight)*.58+plant(frontRight)*.1);
+    poseBone(rig,'LeftHand',lift(frontLeft)*.34);poseBone(rig,'RightHand',lift(frontRight)*.34);
+    poseBone(rig,'LeftUpLeg',hindLeft*.73+.06*blend);poseBone(rig,'RightUpLeg',hindRight*.73+.06*blend);
+    poseBone(rig,'LeftLeg',lift(hindLeft)*.82-plant(hindLeft)*.12);poseBone(rig,'RightLeg',lift(hindRight)*.82-plant(hindRight)*.12);
+    poseBone(rig,'LeftFoot',-lift(hindLeft)*.42);poseBone(rig,'RightFoot',-lift(hindRight)*.42);
+    poseBone(rig,'Spine',0,0,-Math.sin(step)*.035*blend);poseBone(rig,'Spine1',0,0,-Math.sin(step)*.025*blend);poseBone(rig,'Neck',-.035*blend,0,Math.sin(step)*.025*blend);poseBone(rig,'Head',-.035*blend,0,Math.sin(step)*.035*blend);
+    rig.userData.gaitSample={moving,blend:Number(blend.toFixed(2)),frontLeft:Number(frontLeft.toFixed(2)),hindLeft:Number(hindLeft.toFixed(2)),lift:Number(Math.max(lift(frontLeft),lift(frontRight),lift(hindLeft),lift(hindRight)).toFixed(2))};
+  }
+let forestUI;
+function forestController(){
   const forestModels={create:hamster,appearance:(rig,n)=>{setHamsterCoat(rig,n.coat,n.ageYears);applyTrialResident(rig,n);rig.scale.setScalar(window.TownSimulation.growthScale(n.ageYears??.7))},animate:(rig,time,moving)=>{const {x,y,z}=rig.position,heading=rig.rotation.y;walk(rig,time,0,x,z,{moving,heading});animateTrialResident(rig,time,{moving});rig.position.y+=y}};
-  const forestUI=installKnowledgeForest(forestModels);
+  return forestUI??=installKnowledgeForest(forestModels);
+}
+window.openWorldMap=callback=>showWorld(places,callback);
+window.openWorldForest=state=>{
+  forestController().syncResidents(state);
+  window.dispatchEvent(new Event('town-open-forest'));
+};
+function init() {
+  forestController();
   const host=document.querySelector('#townScene'),canvas=host?.querySelector('canvas'); if(!host||!canvas)return;
   const scene=new THREE.Scene(); scene.background=new THREE.Color(0xbacfe2); scene.fog=new THREE.Fog(0xbacfe2,27,104);
   const camera=new THREE.PerspectiveCamera(38,1,.1,240); camera.position.set(13,15,17);camera.lookAt(0,0,1);
@@ -160,28 +189,8 @@ function init() {
   }
   function syncResidents(){const count=worldState.npcs?.length||0;while(residents.length<count)residents.push(addResident(residents.length));while(residents.length>count){const old=residents.pop();scene.remove(old.rig);clickable.splice(clickable.indexOf(old.rig),1);old.tag.remove()}if(focusedResident>=count)clearFocus()}
   const heartCanvas=document.createElement('canvas');heartCanvas.width=128;heartCanvas.height=96;const heartContext=heartCanvas.getContext('2d');heartContext.font='72px sans-serif';heartContext.fillStyle='#ed7d9d';heartContext.textAlign='center';heartContext.fillText('♥',48,77);heartContext.font='38px sans-serif';heartContext.fillText('♥',98,43);const familyHeartMaterial=new THREE.SpriteMaterial({map:new THREE.CanvasTexture(heartCanvas),transparent:true,depthWrite:false});
-  const gaitRotation=new THREE.Quaternion(),gaitEuler=new THREE.Euler();
-  function poseBone(rig,name,x=0,y=0,z=0){const joint=rig.userData.bones?.[`mixamorig:${name}`];if(!joint)return;joint.bone.quaternion.copy(joint.base).multiply(gaitRotation.setFromEuler(gaitEuler.set(x,y,z)))}
-  function walk(rig,time,phase,x,z,actor=null){
-    const cycle=(time+phase)%14,travel=9.5,raw=Math.min(cycle,travel)/travel,eased=raw*raw*(3-2*raw),progress=eased*Math.PI*2,moving=actor?actor.moving:cycle<travel,blend=moving?(actor?1:Math.min(1,Math.sin(raw*Math.PI)*4)):0;
-    rig.position.set(actor?x:x+Math.sin(progress)*.55,.035,actor?z:z+Math.cos(progress)*.22);
-    if(actor)rig.rotation.y=actor.heading;else if(moving&&blend>.03)rig.rotation.y=Math.atan2(.55*Math.cos(progress),-.22*Math.sin(progress));
-    const step=actor?time*8:progress*5.5;const frontLeft=Math.sin(step)*blend,frontRight=-frontLeft,hindLeft=frontRight,hindRight=frontLeft;
-    const lift=value=>Math.max(0,value),plant=value=>Math.max(0,-value);
-    rig.userData.walkBob=Math.abs(Math.sin(step*2))*.004*blend;rig.position.y+=rig.userData.walkBob;
-    const model=rig.userData.model;if(model){const base=rig.userData.modelBase;model.rotation.set(base.x+.035*blend,base.y,base.z+Math.sin(step)*.012*blend)}
-    poseBone(rig,'LeftArm',frontLeft*.48-.08*blend,0,-.05*blend);poseBone(rig,'RightArm',frontRight*.48-.08*blend,0,.05*blend);
-    poseBone(rig,'LeftForeArm',-.12*blend-lift(frontLeft)*.58+plant(frontLeft)*.1);poseBone(rig,'RightForeArm',-.12*blend-lift(frontRight)*.58+plant(frontRight)*.1);
-    poseBone(rig,'LeftHand',lift(frontLeft)*.34);poseBone(rig,'RightHand',lift(frontRight)*.34);
-    poseBone(rig,'LeftUpLeg',hindLeft*.73+.06*blend);poseBone(rig,'RightUpLeg',hindRight*.73+.06*blend);
-    poseBone(rig,'LeftLeg',lift(hindLeft)*.82-plant(hindLeft)*.12);poseBone(rig,'RightLeg',lift(hindRight)*.82-plant(hindRight)*.12);
-    poseBone(rig,'LeftFoot',-lift(hindLeft)*.42);poseBone(rig,'RightFoot',-lift(hindRight)*.42);
-    poseBone(rig,'Spine',0,0,-Math.sin(step)*.035*blend);poseBone(rig,'Spine1',0,0,-Math.sin(step)*.025*blend);poseBone(rig,'Neck',-.035*blend,0,Math.sin(step)*.025*blend);poseBone(rig,'Head',-.035*blend,0,Math.sin(step)*.035*blend);
-    rig.userData.gaitSample={moving,blend:Number(blend.toFixed(2)),frontLeft:Number(frontLeft.toFixed(2)),hindLeft:Number(hindLeft.toFixed(2)),lift:Number(Math.max(lift(frontLeft),lift(frontRight),lift(hindLeft),lift(hindRight)).toFixed(2))};
-  }
   const labels=places.map(([name,x,z])=>{const button=document.createElement('button');button.className='town-label';button.textContent=name;button.title=name;button.onclick=()=>enterPlace(name);host.appendChild(button);return {button,point:new THREE.Vector3(x,name==='中心广场'?1.85:name==='鼠鼠学校'?4.4:2.1,z)}});
-  const forestLandscape=createKnowledgeForestLandscape(true,{...forestModels,onReady:()=>renderer.shadowMap.needsUpdate=true}).root;forestLandscape.position.set(0,0,-47);forestLandscape.userData.townAction='knowledge-forest';scene.add(forestLandscape);clickable.push(forestLandscape);
-  const forestTrail=new THREE.Mesh(new THREE.BoxGeometry(2.4,.06,12),worldMaterial('gravel',0xd9c49b));forestTrail.position.set(0,-.65,-25);scene.add(forestTrail);
+  const forestTrail=new THREE.Mesh(new THREE.BoxGeometry(2.4,.06,12),worldMaterial('gravel',0xd9c49b));forestTrail.position.set(0,-.65,-25);forestTrail.userData.townAction='knowledge-forest';scene.add(forestTrail);clickable.push(forestTrail);
   const futureRegions=[['奶农镇',-27,0,Math.PI/2],['知识森林',-7.5,-25,0],['未知区域',27,0,-Math.PI/2]].map(([name,x,z,rotation])=>{const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=256;const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;const mesh=new THREE.Mesh(new THREE.PlaneGeometry(36,9),new THREE.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));mesh.rotation.x=-Math.PI/2;mesh.rotateZ(rotation);mesh.position.set(x,-.69,z);scene.add(mesh);if(name==='知识森林'){mesh.userData.townAction='knowledge-forest';clickable.push(mesh)}return {name,canvas,texture,text:''}});
   function refreshRegionNames(){futureRegions.forEach(region=>{const title=window.TownI18n.t(region.name),status=region.name==='知识森林'?window.TownI18n.t('点击林地进入探索') : window.TownI18n.t('尚未开放'),text=title+'|'+status;if(text===region.text)return;region.text=text;const ctx=region.canvas.getContext('2d');ctx.clearRect(0,0,1024,256);ctx.textAlign='center';ctx.fillStyle='#344b37';ctx.font='600 86px "Microsoft YaHei",sans-serif';ctx.fillText(title,512,114,960);ctx.font='34px "Microsoft YaHei",sans-serif';ctx.fillText(status,512,188,940);region.texture.needsUpdate=true})}
   const outdoorActions=window.TownInteractions.actions.filter(a=>a.point).map(a=>{const button=document.createElement('button');button.className='town-label town-furniture-label';button.textContent=a.object;button.title=a.title+'：'+window.TownInteractions.description(a);button.onclick=()=>window.dispatchEvent(new CustomEvent('town-object-action',{detail:{action:'place-'+a.id,place:a.place}}));button.hidden=true;host.appendChild(button);const d=destinations.find(d=>d[0]===a.place),angle=facing(a.place),[x,z]=a.point;return {button,place:a.place,point:new THREE.Vector3(d[1]+x*Math.cos(angle)+z*Math.sin(angle),.6,d[2]-x*Math.sin(angle)+z*Math.cos(angle))}});
@@ -393,8 +402,17 @@ function init() {
       lights.forEach(({light},i)=>light.visible=i<3);
     }
   }
-  function draw(){requestAnimationFrame(draw);const t=clock.getElapsedTime(),dt=Math.min(.1,t-previousTime);previousTime=t;if(document.body.dataset.currentPanel!=='town'||document.body.dataset.forestOpen==='true')return;
-    roomCache.get('鼠鼠饭馆').userData.register.tick(dt);roomCache.get('宠物之家').userData.tickPets(dt);placeModels.get('跑轮公园').userData.setRunning(dt,[...life.actors.values()].some(a=>a.place==='跑轮公园'&&a.phase==='activity'&&a.action==='跑轮'));life.tick(dt,worldState.part==='白天');updatePlayer(dt);if(trackedSubject&&!firstPerson){const subject=trackedSubject,type=subject.type,selected=type==='companion'?petCompanions.inspect().find(p=>p.id===subject.id):life.actors.get(type==='main'?'main':type==='npc'?residents[subject.id]?.lifeId:subject.id),inside=selected?.inside||null;if(selected&&inside!==activePlace){const view={yaw,pitch,distance},focus=focusedResident,pup=focusedPup;if(inside)enterPlace(inside,true);else leavePlace(true);trackedSubject=subject;focusedResident=focus;focusedPup=pup;({yaw,pitch,distance}=view);returnButton.hidden=false}}const focusedId=focusedResident===-2?'main':focusedResident===-3?focusedPup:focusedResident>=0?residents[focusedResident].lifeId:null,focusedActor=life.actors.get(focusedId);if(!trackedSubject&&focusedActor&&((indoorNames.includes(activePlace)&&focusedActor.inside!==activePlace)||(!indoorNames.includes(activePlace)&&focusedActor.inside))){clearFocus();window.dispatchEvent(new CustomEvent('town-view-close'))}const occupied=[];let candidate=null;if(hoverPointer&&!drag){let nearest=32;for(const [id,rig] of [['main',pet],...residents.map(n=>[n.lifeId,n.rig]),...[...pups.values()].map(p=>[p.data.id,p.rig])]){if(!rig.visible)continue;const p=rig.position.clone().add(new THREE.Vector3(0,.4*rig.scale.x,0)).project(camera),d=Math.hypot((p.x+1)*viewWidth/2-hoverPointer.x,(-p.y+1)*viewHeight/2-hoverPointer.y);if(id===hoveredActor&&d<48){candidate=id;break}if(d<nearest){nearest=d;candidate=id}}}if(candidate){hoveredActor=candidate;hoverUntil=t+.3}else if(t>hoverUntil||!hoverPointer||drag)hoveredActor=null;renderActor(pet,life.actors.get('main'),t);const main=life.actors.get('main');updateMeadow(main&&!main.inside&&worldState.alive!==false&&(!firstPerson||jumpHeight<.16)?main.position:null,dt,camera.position);if(firstPerson&&main)updateFirstContext(main.inside||main.place);viewArea.setFromProjectionMatrix(viewMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));roomCache.forEach((indoor,name)=>{indoor.visible=activePlace===name||((firstPerson||name==='宠物之家'||name==='鼠鼠小屋'||name==='Mariah Carey名人堂')&&viewArea.intersectsBox(roomBounds.get(name)))});petCompanions.tick(dt,main,worldState,activePlace,firstPerson,life.actors);if(mainTag.textContent!==(worldState.mainName||'鼠鼠'))mainTag.textContent=worldState.mainName||'鼠鼠';placeLabel(mainTag,pet.position.clone().add(new THREE.Vector3(0,.8,0)),occupied,firstPerson||!pet.visible||(focusedResident!==-1&&focusedResident!==-2),true);
+  let animation;
+  function syncAnimation(){
+    cancelAnimationFrame(animation);
+    if(document.hidden||document.body.dataset.currentPanel!=='town'||document.body.dataset.forestOpen==='true')return;
+    previousTime=clock.getElapsedTime();
+    animation=requestAnimationFrame(draw);
+  }
+  document.addEventListener('visibilitychange',syncAnimation);
+  new MutationObserver(syncAnimation).observe(document.body,{attributes:true,attributeFilter:['data-current-panel','data-forest-open']});
+  function draw(){animation=requestAnimationFrame(draw);const t=clock.getElapsedTime(),dt=Math.min(.1,t-previousTime);previousTime=t;if(document.body.dataset.currentPanel!=='town'||document.body.dataset.forestOpen==='true')return;
+    roomCache.get('鼠鼠饭馆').userData.register.tick(dt);roomCache.get('宠物之家').userData.tickPets(dt);placeModels.get('跑轮公园').userData.setRunning(dt,[...life.actors.values()].some(a=>a.place==='跑轮公园'&&a.phase==='activity'&&a.action==='跑轮'));life.tick(dt,worldState.part==='白天');updatePlayer(dt);if(trackedSubject&&!firstPerson){const subject=trackedSubject,type=subject.type,selected=type==='companion'?petCompanions.inspect().find(p=>p.id===subject.id):life.actors.get(type==='main'?'main':type==='npc'?residents[subject.id]?.lifeId:subject.id),inside=selected?.inside||null;if(selected&&inside!==activePlace){const view={yaw,pitch,distance},focus=focusedResident,pup=focusedPup;if(inside)enterPlace(inside,true);else leavePlace(true);trackedSubject=subject;focusedResident=focus;focusedPup=pup;({yaw,pitch,distance}=view);returnButton.hidden=false}}const focusedId=focusedResident===-2?'main':focusedResident===-3?focusedPup:focusedResident>=0?residents[focusedResident].lifeId:null,focusedActor=life.actors.get(focusedId);if(!trackedSubject&&focusedActor&&((indoorNames.includes(activePlace)&&focusedActor.inside!==activePlace)||(!indoorNames.includes(activePlace)&&focusedActor.inside))){clearFocus();window.dispatchEvent(new CustomEvent('town-view-close'))}const occupied=[];let candidate=null;if(hoverPointer&&!drag){let nearest=32;for(const [id,rig] of [['main',pet],...residents.map(n=>[n.lifeId,n.rig]),...[...pups.values()].map(p=>[p.data.id,p.rig])]){if(!rig.visible)continue;const p=rig.position.clone().add(new THREE.Vector3(0,.4*rig.scale.x,0)).project(camera),d=Math.hypot((p.x+1)*viewWidth/2-hoverPointer.x,(-p.y+1)*viewHeight/2-hoverPointer.y);if(id===hoveredActor&&d<48){candidate=id;break}if(d<nearest){nearest=d;candidate=id}}}if(candidate){hoveredActor=candidate;hoverUntil=t+.3}else if(t>hoverUntil||!hoverPointer||drag)hoveredActor=null;renderActor(pet,life.actors.get('main'),t);const main=life.actors.get('main');updateMeadow(main&&!main.inside&&worldState.alive!==false&&(!firstPerson||jumpHeight<.16)?main.position:null,dt,camera.position);if(firstPerson&&main)updateFirstContext(main.inside||main.place);viewArea.setFromProjectionMatrix(viewMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));roomCache.forEach((indoor,name)=>{indoor.visible=activePlace===name||(roomBounds.get(name).distanceToPoint(camera.position)<(firstPerson?12:18)&&viewArea.intersectsBox(roomBounds.get(name)))});petCompanions.tick(dt,main,worldState,activePlace,firstPerson,life.actors);if(mainTag.textContent!==(worldState.mainName||'鼠鼠'))mainTag.textContent=worldState.mainName||'鼠鼠';placeLabel(mainTag,pet.position.clone().add(new THREE.Vector3(0,.8,0)),occupied,firstPerson||!pet.visible||(focusedResident!==-1&&focusedResident!==-2),true);
     if(main){const el=document.querySelector('#townActivity'),text='鼠鼠'+(main.phase==='moving'?'正在前往'+main.destination:'正在'+main.place+main.action)+'。';if(el.textContent!==text)el.textContent=text;}
     const rain=weatherFx.children[0];if(rain){const position=rain.geometry.attributes.position;for(let i=0;i<position.count;i+=2){let y=position.getY(i)-dt*5;if(y<.35)y+=12;position.setY(i,y);position.setY(i+1,y-.3)}position.needsUpdate=true;}
     outdoorActions.forEach(({button,point,place})=>placeLabel(button,point,occupied,true));
@@ -407,7 +425,7 @@ function init() {
     speech.classList.toggle('town-outing-speech',!!worldState.outing&&(focusedPup===worldState.outing.npcId||residents[focusedResident]?.lifeId===worldState.outing.npcId));const outingNpc=worldState.outing?.status==='ready'?life.actors.get(worldState.outing.npcId):null;outingMarker.hidden=!outingNpc||document.body.dataset.townDialogue==='active';if(outingNpc){const point=actorWorldPoint(outingNpc);point.y+=.62;const projected=point.clone().project(camera);outingMarker.hidden=outingMarker.hidden||projected.z>1||projected.z< -1||Math.abs(projected.x)>1||Math.abs(projected.y)>1;if(!outingMarker.hidden){outingMarker.style.left=(projected.x+1)*viewWidth/2+'px';outingMarker.style.top=(1-projected.y)*viewHeight/2+'px'}}
     roomLabels.forEach(({button,point})=>placeLabel(button,point,occupied,true));
     layoutSpeech();
-    updateLocalLights();if(firstPerson)pet.visible=false;if(t-lastShadowTime>=1/10){renderer.shadowMap.needsUpdate=true;lastShadowTime=t}if(document.body.dataset.townGame!=='open'){
+    updateLocalLights();if(firstPerson)pet.visible=false;if(t-lastShadowTime>=(!firstPerson&&distance>20?.5:.1)){renderer.shadowMap.needsUpdate=true;lastShadowTime=t}if(document.body.dataset.townGame!=='open'){
       frameAverage=frameAverage*.9+dt*1000*.1;
       if(t>=nextRatioCheck){
         nextRatioCheck=t+2;
@@ -416,7 +434,7 @@ function init() {
       }
       renderer.render(scene,camera);
     }
-  }requestAnimationFrame(draw);
+  }syncAnimation();
 
   function applyWorld(next={}){
     selectTrialResidents([...(next.npcs||[]),...(next.offspring||[])],next.mainId);

@@ -985,3 +985,14 @@ html:is([lang="en"],[lang="es"]) .diary-paper p{font-family:"Segoe UI",Arial,san
 
 #townImmigration .town-recruit-help{margin-top:10px;font-size:12px;line-height:1.6}#townImmigration .town-recruit-help summary{cursor:pointer;color:#64755d}#townVisitorCards .town-visitor-pick{order:-1;margin:0 0 4px}#townImmigrationResult{margin:10px 0}
 @media(max-height:500px){#townImmigration{max-height:94vh;padding:12px}#townImmigration>header{padding:4px 0 8px}#townImmigration .town-visitor-navigation{margin:6px 0;gap:18px}#townImmigration .town-recruit-help{margin-top:4px}#townImmigration footer{bottom:-12px;padding:8px 0}}
+
+#worldMap{position:fixed;inset:0;z-index:99999;overflow:hidden;background:#d3e6dc}
+#worldMap canvas{width:100%;height:100%;touch-action:none;cursor:grab}
+#worldMap canvas:active{cursor:grabbing}
+#worldMap .world-region,#worldMap .world-back{position:absolute;background:#fffbea;color:#304b35;border:1px solid #67815a;border-radius:22px;padding:9px 17px;font:600 clamp(13px,1.25vw,20px) system-ui;box-shadow:0 4px 12px #22381230;cursor:pointer;white-space:nowrap}
+#worldMap .world-region{transform:translate(-50%,-50%)}
+#worldMap span.world-region{background:transparent;border:none;box-shadow:none;opacity:.7;pointer-events:none}
+#worldMap button:hover{background:#fff;color:#227342}
+#worldMap .world-back{top:16px;left:16px;font-size:14px}
+
+#worldLoading{position:fixed;inset:0;display:grid;place-items:center;background:#d3e6dc;color:#304b35;font:600 24px system-ui;z-index:99999}

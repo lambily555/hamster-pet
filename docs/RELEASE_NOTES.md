@@ -1,3 +1,8 @@
+## v1.6.29
+
+- 从主页进入三维世界地图，点击小镇或森林单独加载。减少小镇远景室内绘制和阴影刷新，隐藏窗口暂停小镇绘制。
+- Open the interactive world map and enter either region directly. Distant rooms and shadows cost less to render.
+
 ## Windows v1.6.28
 
 - 清空聊天会忽略尚未返回的旧回复。窗口关闭后保存设置不会因通知失败而报错。

@@ -35722,6 +35722,157 @@ void main() {
     };
   }
 
+  // src/world-map.js
+  function showWorld(places2, choose) {
+    const layer = document.createElement("section");
+    layer.id = "worldMap";
+    layer.dataset.i18nUser = "";
+    layer.innerHTML = '<canvas></canvas><button class="world-back"></button>';
+    document.body.append(layer);
+    const canvas = layer.firstChild, renderer = new WebGLRenderer({ canvas, antialias: true });
+    const scene = new Scene(), camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
+    scene.background = new Color(13887196);
+    const sun = new DirectionalLight(16773073, 2);
+    sun.position.set(-25, 45, 18);
+    scene.add(sun, new HemisphereLight(16776683, 11585198, 2));
+    const material3 = new MeshLambertMaterial(), box3 = new BoxGeometry(), pine = new ConeGeometry(0.92, 2.7, 7);
+    const island = new CylinderGeometry(1, 1.035, 1.2, 64), roof = new ConeGeometry(2, 1.2, 4);
+    const batches = /* @__PURE__ */ new Map();
+    function add(shape, x2, y, z, color, w = 1, h = 1, d = 1, rotation = 0) {
+      if (!batches.has(shape)) batches.set(shape, []);
+      const node = new Object3D();
+      node.position.set(x2, y, z);
+      node.scale.set(w, h, d);
+      node.rotation.y = rotation;
+      node.updateMatrix();
+      batches.get(shape).push([node.matrix, color]);
+    }
+    const regions = [["\u9F20\u9F20\u5C0F\u9547", 0, 0, 18, "town"], ["\u77E5\u8BC6\u68EE\u6797", 0, -34, 13, "forest"], ["\u5976\u519C\u9547", -35, 0, 13], ["\u672A\u77E5\u533A\u57DF", 35, 0, 13]];
+    for (const [name, x2, z, r, id] of regions) {
+      add(island, x2, -0.6, z, id ? x2 === 0 && z === 0 ? 10930028 : 8631923 : 12833461, r, 1, r);
+      for (let i2 = 0; i2 < 56; i2++) {
+        const a = i2 * 2.4, k = r * (0.72 + 0.22 * Math.sin(i2 * 13)), s = 0.6 + 0.55 * Math.abs(Math.sin(i2 * 4));
+        const tx = x2 + k * Math.sin(a), tz = z + k * Math.cos(a);
+        if (Math.abs(tx) < 2 || id === "town" && (Math.abs(tz + 1.3) < 1.3 || places2.some(([, px2, pz2]) => Math.hypot(tx - px2, tz - pz2) < 2.6))) continue;
+        if (id === "forest" && Math.abs(k - 7) < 2.8) continue;
+        add(pine, tx, s * 1.35, tz, !id ? 10795417 : [4421976, 6458442, 7577175][i2 % 3], s, s, s);
+      }
+      const label = document.createElement(id ? "button" : "span");
+      label.textContent = window.TownI18n.t(name);
+      label.className = "world-region";
+      if (id) {
+        label.dataset.region = id;
+        label.onclick = () => go(id);
+      }
+      layer.append(label);
+    }
+    add(box3, 0, 0.03, -15, 15718052, 1.4, 0.09, 54);
+    add(box3, 0, 0.05, -1.3, 15718052, 31, 0.09, 1.3);
+    for (const [name, x2, z, color] of places2) {
+      if (name === "\u4E2D\u5FC3\u5E7F\u573A") {
+        add(island, x2, 0.15, z, 15391153, 3, 0.25, 2);
+        continue;
+      }
+      if (name === "\u5C0F\u83DC\u56ED" || name === "\u5893\u5730") {
+        for (let i2 = -1; i2 <= 1; i2++) add(box3, x2 + i2, 0.2, z, color, 0.78, 0.4, 2.2);
+        continue;
+      }
+      add(box3, x2, 0.82, z, color, 2.6, 1.64, 2.2);
+      add(roof, x2, 2.22, z, z < 0 ? 10052941 : 5404536, 1.12, 1, 1, Math.PI / 4);
+      add(box3, x2, 0.57, z + 1.12, 7360321, 0.65, 1.14, 0.1);
+      for (const side of [-1, 1]) add(box3, x2 + side * 0.85, 1, z + 1.12, 16773043, 0.48, 0.58, 0.1);
+    }
+    for (let i2 = 0; i2 < 5; i2++) {
+      const a = i2 * Math.PI * 0.4, x2 = 7 * Math.sin(a), z = -34 + 7 * Math.cos(a);
+      add(island, x2, 0.12, z, 16374437, 2, 0.25, 2);
+      add(roof, x2, 1.5, z, 11958595, 1, 1, 1);
+    }
+    add(pine, 0, 4, -34, 3238989, 4, 3, 4);
+    for (const [shape, items] of batches) {
+      const mesh = new InstancedMesh(shape, material3, items.length);
+      items.forEach(([matrix, color], i2) => {
+        mesh.setMatrixAt(i2, matrix);
+        mesh.setColorAt(i2, new Color(color));
+      });
+      scene.add(mesh);
+    }
+    let yaw = -0.48, pitch = 0.84, zoom = 1, drag, frame;
+    const center = new Vector3(0, 0, -14), labels = layer.querySelectorAll(".world-region");
+    function paint() {
+      frame = 0;
+      const w = layer.clientWidth, h = layer.clientHeight, half = Math.max(33, 54 * h / w) / zoom;
+      if (canvas.width !== w || canvas.height !== h) renderer.setSize(w, h, false);
+      Object.assign(camera, { top: half, bottom: -half, left: -half * w / h, right: half * w / h });
+      camera.updateProjectionMatrix();
+      camera.position.setFromSphericalCoords(100, Math.PI / 2 - pitch, yaw).add(center);
+      camera.lookAt(center);
+      renderer.render(scene, camera);
+      regions.forEach(([, x2, z], i2) => {
+        const p = new Vector3(x2, 3, z).project(camera);
+        labels[i2].style.left = (1 + p.x) * w / 2 + "px";
+        labels[i2].style.top = (1 - p.y) * h / 2 + "px";
+      });
+    }
+    function refresh() {
+      if (!frame) frame = requestAnimationFrame(paint);
+    }
+    function go(id) {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", refresh);
+      window.removeEventListener("keydown", key2);
+      scene.children.forEach((o) => o.dispose?.());
+      batches.forEach((_, g) => g.dispose());
+      material3.dispose();
+      renderer.dispose();
+      renderer.forceContextLoss();
+      layer.remove();
+      choose(id);
+    }
+    function key2(e) {
+      if (e.key === "Escape") go("home");
+    }
+    const back = layer.querySelector(".world-back");
+    back.textContent = window.TownI18n.t("\u2190 \u8FD4\u56DE\u684C\u9762\u4E3B\u9875");
+    back.onclick = () => go("home");
+    canvas.oncontextmenu = (e) => e.preventDefault();
+    canvas.onpointerdown = (e) => {
+      canvas.setPointerCapture(e.pointerId);
+      drag = { x: e.clientX, y: e.clientY, yaw, pitch, center: center.clone(), pan: e.button === 2 };
+    };
+    canvas.onpointermove = (e) => {
+      if (!drag) return;
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (Math.hypot(dx, dy) > 5) drag.moved = true;
+      if (drag.pan) {
+        const k = 2 * camera.top / layer.clientHeight;
+        center.copy(drag.center).add(new Vector3(-dx * k, 0, -dy * k / Math.sin(pitch)).applyAxisAngle(new Vector3(0, 1, 0), yaw));
+      } else {
+        yaw = drag.yaw - dx * 7e-3;
+        pitch = MathUtils.clamp(drag.pitch + dy * 5e-3, 0.48, 1.45);
+      }
+      refresh();
+    };
+    canvas.onpointercancel = () => drag = null;
+    canvas.onpointerup = (e) => {
+      const click = drag && !drag.moved && !drag.pan;
+      drag = null;
+      if (!click) return;
+      const ray = new Raycaster(), p = new Vector3();
+      ray.setFromCamera({ x: 2 * e.clientX / layer.clientWidth - 1, y: 1 - 2 * e.clientY / layer.clientHeight }, camera);
+      ray.ray.intersectPlane(new Plane(new Vector3(0, 1, 0), 0), p);
+      const region = regions.find(([, x2, z, r]) => Math.hypot(x2 - p.x, z - p.z) < r);
+      if (region?.[4]) go(region[4]);
+    };
+    canvas.onwheel = (e) => {
+      e.preventDefault();
+      zoom = MathUtils.clamp(zoom * Math.exp(-e.deltaY * 1e-3), 0.65, 3);
+      refresh();
+    };
+    window.addEventListener("resize", refresh);
+    window.addEventListener("keydown", key2);
+    paint();
+  }
+
   // node_modules/.pnpm/three@0.185.1/node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
   function mergeGeometries(geometries, useGroups = false) {
     const isIndexed = geometries[0].index !== null;
@@ -36235,14 +36386,14 @@ void main() {
     field: ["\u68EE\u6797\u89C2\u5BDF\u624B\u8BB0 / 01", "FOREST FIELD NOTES / 01", "CUADERNO DEL BOSQUE / 01"],
     subtitle: ["\u628A\u5C0F\u5E38\u8BC6\uFF0C\u8D70\u6210\u4E00\u7247\u68EE\u6797\u3002", "Little discoveries. A whole forest.", "Peque\xF1os descubrimientos. Todo un bosque."],
     enter: ["\u63A2\u7D22\u77E5\u8BC6\u68EE\u6797", "Explore the forest", "Explorar el bosque"],
-    back: ["\u8FD4\u56DE\u5C0F\u9547", "Back to town", "Volver al pueblo"],
+    back: ["\u8FD4\u56DE", "Back", "Volver"],
     walk: ["\u7B2C\u4E00\u89C6\u89D2", "First person", "Primera persona"],
     map: ["\u4FEF\u77B0\u5730\u56FE", "Forest map", "Mapa del bosque"],
     guide: ["\u68EE\u6797\u5411\u5BFC", "Forest guide", "Gu\xEDa del bosque"],
     welcomeMap: ["\u5148\u70B9\u51FB\u7BAD\u5934\u4E0B\u7684\u5411\u5BFC\u9F20\uFF0C\u542C\u5B8C\u4ECB\u7ECD\u518D\u5F00\u59CB\u63A2\u7D22", "Click the guide beneath the arrow before exploring", "Pulsa el gu\xEDa bajo la flecha antes de explorar"],
     welcome: ["\u5148\u6CBF\u7BAD\u5934\u627E\u5230\u5411\u5BFC\u9F20 \xB7 WASD / \u65B9\u5411\u952E\u884C\u8D70 \xB7 \u9760\u8FD1\u540E\u6309 E", "Follow the arrows to the guide \xB7 WASD / arrows to walk \xB7 E to talk", "Sigue las flechas hasta el gu\xEDa \xB7 WASD / flechas para caminar \xB7 E para hablar"],
     introduction: ["\u6B22\u8FCE\u6765\u5230\u77E5\u8BC6\u68EE\u6797\uFF01\u5148\u8BA4\u4E2A\u8DEF\uFF1A\u4E94\u5904\u8425\u5730\u5404\u6709\u4E09\u9053\u5C0F\u95EE\u9898\uFF0C\u7B54\u5BF9\u4F1A\u6536\u4E0B\u4E00\u7247\u77E5\u8BC6\u53F6\u3002\u7B54\u9519\u4E5F\u522B\u614C\uFF0C\u542C\u5B8C\u89E3\u91CA\u8FD8\u80FD\u518D\u8BD5\u3002\u60F3\u590D\u4E60\u5C31\u6765\u627E\u6211\uFF0C\u6211\u628A\u4F60\u5B66\u8FC7\u7684\u77E5\u8BC6\u90FD\u8BB0\u7740\u3002", "Welcome to the forest! Each of the five camps has three questions. Correct answers earn knowledge leaves. Miss one? Read the explanation and try again. Come back to me whenever you want to review what you have learned.", "\xA1Bienvenido al bosque! Cada uno de los cinco campamentos tiene tres preguntas. Las respuestas correctas dan hojas de conocimiento. Si fallas, lee la explicaci\xF3n e int\xE9ntalo de nuevo. Vuelve a verme cuando quieras repasar lo aprendido."],
-    controls: ["\u8D70\u8DEF\u7528 WASD \u6216\u65B9\u5411\u952E\uFF0C\u62D6\u52A8\u753B\u9762\u8F6C\u5934\uFF0C\u7A7A\u683C\u8DF3\u8DC3\u3002\u5230\u6211\u6216\u7F16\u53F7\u96D5\u50CF\u65C1\u6309 E\uFF0C\u5C31\u80FD\u804A\u5929\u6216\u7B54\u9898\u3002\u60F3\u4FEF\u77B0\u68EE\u6797\uFF0C\u70B9\u53F3\u4E0A\u89D2\u5207\u6362\uFF1BEsc \u6536\u8D77\u5BF9\u8BDD\uFF0C\u518D\u6309\u4E00\u6B21\u8FD4\u56DE\u5C0F\u9547\u3002", "Walk with WASD or arrows, drag to look, Space to jump, and press E beside me or a numbered statue. Switch views at the top right. Esc closes dialogue; press it again to return to town.", "Camina con WASD o las flechas, arrastra para mirar, usa Espacio para saltar y pulsa E junto a m\xED o una estatua numerada. Cambia de vista arriba a la derecha. Esc cierra el di\xE1logo; otra pulsaci\xF3n vuelve al pueblo."],
+    controls: ["\u8D70\u8DEF\u7528 WASD \u6216\u65B9\u5411\u952E\uFF0C\u62D6\u52A8\u753B\u9762\u8F6C\u5934\uFF0C\u7A7A\u683C\u8DF3\u8DC3\u3002\u5230\u6211\u6216\u7F16\u53F7\u96D5\u50CF\u65C1\u6309 E\uFF0C\u5C31\u80FD\u804A\u5929\u6216\u7B54\u9898\u3002\u60F3\u4FEF\u77B0\u68EE\u6797\uFF0C\u70B9\u53F3\u4E0A\u89D2\u5207\u6362\uFF1BEsc \u6536\u8D77\u5BF9\u8BDD\uFF0C\u518D\u6309\u4E00\u6B21\u8FD4\u56DE\u3002", "Walk with WASD or arrows, drag to look, Space to jump, and press E beside me or a numbered statue. Switch views at the top right. Esc closes dialogue; press it again to go back.", "Camina con WASD o las flechas, arrastra para mirar, usa Espacio para saltar y pulsa E junto a m\xED o una estatua numerada. Cambia de vista arriba a la derecha. Esc cierra el di\xE1logo; otra pulsaci\xF3n vuelve al pueblo."],
     silly: ["\u61C2\u4E86\uFF0C\u6211\u7684\u8111\u5B50\u5DF2\u7ECF\u957F\u51FA\u53F6\u5B50\u4E86\u3002", "Got it. My brain is growing leaves.", "Entendido. Ya me brotan hojas del cerebro."],
     leave: ["\u5148\u79BB\u5F00\u4E00\u4F1A\u513F", "Leave for a moment", "Me voy un momento"],
     review: ["\u5E2E\u6211\u590D\u4E60\u4E00\u4E0B", "Let\u2019s review", "Vamos a repasar"],
@@ -37014,6 +37165,7 @@ void main() {
       stationLabels.length = 0;
       markers.length = colliders.length = decorations.length = 0;
       lastFocus?.focus({ preventScroll: true });
+      window.dispatchEvent(new Event("forest-closed"));
     }
     function interact() {
       if (navigator2?.visible && Math.hypot(player.x, player.z - 8) < 3.5) {
@@ -47269,7 +47421,48 @@ void main() {
     return result;
   }
   window.createTownResidentPortraits = residentPortraits;
-  function init() {
+  var gaitRotation = new Quaternion();
+  var gaitEuler = new Euler();
+  function poseBone(rig, name, x2 = 0, y = 0, z = 0) {
+    const joint = rig.userData.bones?.[`mixamorig:${name}`];
+    if (!joint) return;
+    joint.bone.quaternion.copy(joint.base).multiply(gaitRotation.setFromEuler(gaitEuler.set(x2, y, z)));
+  }
+  function walk(rig, time, phase, x2, z, actor = null) {
+    const cycle = (time + phase) % 14, travel = 9.5, raw = Math.min(cycle, travel) / travel, eased = raw * raw * (3 - 2 * raw), progress = eased * Math.PI * 2, moving = actor ? actor.moving : cycle < travel, blend = moving ? actor ? 1 : Math.min(1, Math.sin(raw * Math.PI) * 4) : 0;
+    rig.position.set(actor ? x2 : x2 + Math.sin(progress) * 0.55, 0.035, actor ? z : z + Math.cos(progress) * 0.22);
+    if (actor) rig.rotation.y = actor.heading;
+    else if (moving && blend > 0.03) rig.rotation.y = Math.atan2(0.55 * Math.cos(progress), -0.22 * Math.sin(progress));
+    const step = actor ? time * 8 : progress * 5.5;
+    const frontLeft = Math.sin(step) * blend, frontRight = -frontLeft, hindLeft = frontRight, hindRight = frontLeft;
+    const lift = (value) => Math.max(0, value), plant = (value) => Math.max(0, -value);
+    rig.userData.walkBob = Math.abs(Math.sin(step * 2)) * 4e-3 * blend;
+    rig.position.y += rig.userData.walkBob;
+    const model = rig.userData.model;
+    if (model) {
+      const base = rig.userData.modelBase;
+      model.rotation.set(base.x + 0.035 * blend, base.y, base.z + Math.sin(step) * 0.012 * blend);
+    }
+    poseBone(rig, "LeftArm", frontLeft * 0.48 - 0.08 * blend, 0, -0.05 * blend);
+    poseBone(rig, "RightArm", frontRight * 0.48 - 0.08 * blend, 0, 0.05 * blend);
+    poseBone(rig, "LeftForeArm", -0.12 * blend - lift(frontLeft) * 0.58 + plant(frontLeft) * 0.1);
+    poseBone(rig, "RightForeArm", -0.12 * blend - lift(frontRight) * 0.58 + plant(frontRight) * 0.1);
+    poseBone(rig, "LeftHand", lift(frontLeft) * 0.34);
+    poseBone(rig, "RightHand", lift(frontRight) * 0.34);
+    poseBone(rig, "LeftUpLeg", hindLeft * 0.73 + 0.06 * blend);
+    poseBone(rig, "RightUpLeg", hindRight * 0.73 + 0.06 * blend);
+    poseBone(rig, "LeftLeg", lift(hindLeft) * 0.82 - plant(hindLeft) * 0.12);
+    poseBone(rig, "RightLeg", lift(hindRight) * 0.82 - plant(hindRight) * 0.12);
+    poseBone(rig, "LeftFoot", -lift(hindLeft) * 0.42);
+    poseBone(rig, "RightFoot", -lift(hindRight) * 0.42);
+    poseBone(rig, "Spine", 0, 0, -Math.sin(step) * 0.035 * blend);
+    poseBone(rig, "Spine1", 0, 0, -Math.sin(step) * 0.025 * blend);
+    poseBone(rig, "Neck", -0.035 * blend, 0, Math.sin(step) * 0.025 * blend);
+    poseBone(rig, "Head", -0.035 * blend, 0, Math.sin(step) * 0.035 * blend);
+    rig.userData.gaitSample = { moving, blend: Number(blend.toFixed(2)), frontLeft: Number(frontLeft.toFixed(2)), hindLeft: Number(hindLeft.toFixed(2)), lift: Number(Math.max(lift(frontLeft), lift(frontRight), lift(hindLeft), lift(hindRight)).toFixed(2)) };
+  }
+  var forestUI;
+  function forestController() {
     const forestModels = { create: hamster, appearance: (rig, n) => {
       setHamsterCoat(rig, n.coat, n.ageYears);
       applyTrialResident(rig, n);
@@ -47280,7 +47473,15 @@ void main() {
       animateTrialResident(rig, time, { moving });
       rig.position.y += y;
     } };
-    const forestUI = installKnowledgeForest(forestModels);
+    return forestUI ??= installKnowledgeForest(forestModels);
+  }
+  window.openWorldMap = (callback) => showWorld(places, callback);
+  window.openWorldForest = (state) => {
+    forestController().syncResidents(state);
+    window.dispatchEvent(new Event("town-open-forest"));
+  };
+  function init() {
+    forestController();
     const host = document.querySelector("#townScene"), canvas = host?.querySelector("canvas");
     if (!host || !canvas) return;
     const scene = new Scene();
@@ -47433,45 +47634,6 @@ void main() {
     heartContext.font = "38px sans-serif";
     heartContext.fillText("\u2665", 98, 43);
     const familyHeartMaterial = new SpriteMaterial({ map: new CanvasTexture(heartCanvas), transparent: true, depthWrite: false });
-    const gaitRotation = new Quaternion(), gaitEuler = new Euler();
-    function poseBone(rig, name, x2 = 0, y = 0, z = 0) {
-      const joint = rig.userData.bones?.[`mixamorig:${name}`];
-      if (!joint) return;
-      joint.bone.quaternion.copy(joint.base).multiply(gaitRotation.setFromEuler(gaitEuler.set(x2, y, z)));
-    }
-    function walk(rig, time, phase, x2, z, actor = null) {
-      const cycle = (time + phase) % 14, travel = 9.5, raw = Math.min(cycle, travel) / travel, eased = raw * raw * (3 - 2 * raw), progress = eased * Math.PI * 2, moving = actor ? actor.moving : cycle < travel, blend = moving ? actor ? 1 : Math.min(1, Math.sin(raw * Math.PI) * 4) : 0;
-      rig.position.set(actor ? x2 : x2 + Math.sin(progress) * 0.55, 0.035, actor ? z : z + Math.cos(progress) * 0.22);
-      if (actor) rig.rotation.y = actor.heading;
-      else if (moving && blend > 0.03) rig.rotation.y = Math.atan2(0.55 * Math.cos(progress), -0.22 * Math.sin(progress));
-      const step = actor ? time * 8 : progress * 5.5;
-      const frontLeft = Math.sin(step) * blend, frontRight = -frontLeft, hindLeft = frontRight, hindRight = frontLeft;
-      const lift = (value) => Math.max(0, value), plant = (value) => Math.max(0, -value);
-      rig.userData.walkBob = Math.abs(Math.sin(step * 2)) * 4e-3 * blend;
-      rig.position.y += rig.userData.walkBob;
-      const model = rig.userData.model;
-      if (model) {
-        const base = rig.userData.modelBase;
-        model.rotation.set(base.x + 0.035 * blend, base.y, base.z + Math.sin(step) * 0.012 * blend);
-      }
-      poseBone(rig, "LeftArm", frontLeft * 0.48 - 0.08 * blend, 0, -0.05 * blend);
-      poseBone(rig, "RightArm", frontRight * 0.48 - 0.08 * blend, 0, 0.05 * blend);
-      poseBone(rig, "LeftForeArm", -0.12 * blend - lift(frontLeft) * 0.58 + plant(frontLeft) * 0.1);
-      poseBone(rig, "RightForeArm", -0.12 * blend - lift(frontRight) * 0.58 + plant(frontRight) * 0.1);
-      poseBone(rig, "LeftHand", lift(frontLeft) * 0.34);
-      poseBone(rig, "RightHand", lift(frontRight) * 0.34);
-      poseBone(rig, "LeftUpLeg", hindLeft * 0.73 + 0.06 * blend);
-      poseBone(rig, "RightUpLeg", hindRight * 0.73 + 0.06 * blend);
-      poseBone(rig, "LeftLeg", lift(hindLeft) * 0.82 - plant(hindLeft) * 0.12);
-      poseBone(rig, "RightLeg", lift(hindRight) * 0.82 - plant(hindRight) * 0.12);
-      poseBone(rig, "LeftFoot", -lift(hindLeft) * 0.42);
-      poseBone(rig, "RightFoot", -lift(hindRight) * 0.42);
-      poseBone(rig, "Spine", 0, 0, -Math.sin(step) * 0.035 * blend);
-      poseBone(rig, "Spine1", 0, 0, -Math.sin(step) * 0.025 * blend);
-      poseBone(rig, "Neck", -0.035 * blend, 0, Math.sin(step) * 0.025 * blend);
-      poseBone(rig, "Head", -0.035 * blend, 0, Math.sin(step) * 0.035 * blend);
-      rig.userData.gaitSample = { moving, blend: Number(blend.toFixed(2)), frontLeft: Number(frontLeft.toFixed(2)), hindLeft: Number(hindLeft.toFixed(2)), lift: Number(Math.max(lift(frontLeft), lift(frontRight), lift(hindLeft), lift(hindRight)).toFixed(2)) };
-    }
     const labels = places.map(([name, x2, z]) => {
       const button = document.createElement("button");
       button.className = "town-label";
@@ -47481,14 +47643,11 @@ void main() {
       host.appendChild(button);
       return { button, point: new Vector3(x2, name === "\u4E2D\u5FC3\u5E7F\u573A" ? 1.85 : name === "\u9F20\u9F20\u5B66\u6821" ? 4.4 : 2.1, z) };
     });
-    const forestLandscape = createKnowledgeForestLandscape(true, { ...forestModels, onReady: () => renderer.shadowMap.needsUpdate = true }).root;
-    forestLandscape.position.set(0, 0, -47);
-    forestLandscape.userData.townAction = "knowledge-forest";
-    scene.add(forestLandscape);
-    clickable.push(forestLandscape);
     const forestTrail = new Mesh(new BoxGeometry(2.4, 0.06, 12), worldMaterial("gravel", 14271643));
     forestTrail.position.set(0, -0.65, -25);
+    forestTrail.userData.townAction = "knowledge-forest";
     scene.add(forestTrail);
+    clickable.push(forestTrail);
     const futureRegions = [["\u5976\u519C\u9547", -27, 0, Math.PI / 2], ["\u77E5\u8BC6\u68EE\u6797", -7.5, -25, 0], ["\u672A\u77E5\u533A\u57DF", 27, 0, -Math.PI / 2]].map(([name, x2, z, rotation]) => {
       const canvas2 = document.createElement("canvas");
       canvas2.width = 1024;
@@ -49473,8 +49632,17 @@ void main() {
         lights.forEach(({ light }, i2) => light.visible = i2 < 3);
       }
     }
+    let animation;
+    function syncAnimation() {
+      cancelAnimationFrame(animation);
+      if (document.hidden || document.body.dataset.currentPanel !== "town" || document.body.dataset.forestOpen === "true") return;
+      previousTime = clock.getElapsedTime();
+      animation = requestAnimationFrame(draw);
+    }
+    document.addEventListener("visibilitychange", syncAnimation);
+    new MutationObserver(syncAnimation).observe(document.body, { attributes: true, attributeFilter: ["data-current-panel", "data-forest-open"] });
     function draw() {
-      requestAnimationFrame(draw);
+      animation = requestAnimationFrame(draw);
       const t = clock.getElapsedTime(), dt = Math.min(0.1, t - previousTime);
       previousTime = t;
       if (document.body.dataset.currentPanel !== "town" || document.body.dataset.forestOpen === "true") return;
@@ -49528,7 +49696,7 @@ void main() {
       if (firstPerson && main) updateFirstContext(main.inside || main.place);
       viewArea.setFromProjectionMatrix(viewMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
       roomCache.forEach((indoor, name) => {
-        indoor.visible = activePlace === name || (firstPerson || name === "\u5BA0\u7269\u4E4B\u5BB6" || name === "\u9F20\u9F20\u5C0F\u5C4B" || name === "Mariah Carey\u540D\u4EBA\u5802") && viewArea.intersectsBox(roomBounds.get(name));
+        indoor.visible = activePlace === name || roomBounds.get(name).distanceToPoint(camera.position) < (firstPerson ? 12 : 18) && viewArea.intersectsBox(roomBounds.get(name));
       });
       petCompanions.tick(dt, main, worldState, activePlace, firstPerson, life.actors);
       if (mainTag.textContent !== (worldState.mainName || "\u9F20\u9F20")) mainTag.textContent = worldState.mainName || "\u9F20\u9F20";
@@ -49597,7 +49765,7 @@ void main() {
       layoutSpeech();
       updateLocalLights();
       if (firstPerson) pet.visible = false;
-      if (t - lastShadowTime >= 1 / 10) {
+      if (t - lastShadowTime >= (!firstPerson && distance3 > 20 ? 0.5 : 0.1)) {
         renderer.shadowMap.needsUpdate = true;
         lastShadowTime = t;
       }
@@ -49614,7 +49782,7 @@ void main() {
         renderer.render(scene, camera);
       }
     }
-    requestAnimationFrame(draw);
+    syncAnimation();
     function applyWorld(next = {}) {
       selectTrialResidents([...next.npcs || [], ...next.offspring || []], next.mainId);
       refreshRegionNames();
