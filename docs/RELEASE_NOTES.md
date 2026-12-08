@@ -1,3 +1,8 @@
+## v1.6.35
+
+- 世界总览恢复斜向上帝视角，首屏同时展示小镇、知识森林、蓝天和远山。
+- Frame the entire town, Knowledge Forest, sky and distant hills in the opening world view.
+
 ## v1.6.34
 
 - 世界总览恢复原有三维建筑、地形和森林，点击小镇地块进入独立场景。

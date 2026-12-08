@@ -35665,28 +35665,7 @@ void main() {
     }
     enableFootsteps(material3, false);
     enableFootsteps(blooms.material, true);
-    const base = new Mesh(new CircleGeometry(123, 72), new MeshLambertMaterial({ color: 8035173 }));
-    base.rotation.x = -Math.PI / 2;
-    base.position.y = -0.69;
-    const horizon = new Group();
-    horizon.name = "town-horizon";
-    horizon.add(base);
-    scene.add(horizon);
-    const hills = new InstancedMesh(new SphereGeometry(1, 20, 10), new MeshLambertMaterial(), 32);
-    let hillIndex = 0;
-    for (let i2 = 0; i2 < 32; i2++) {
-      const ring = i2 < 16 ? 0 : 1, angle = i2 % 16 / 16 * Math.PI * 2 + ring * 0.17;
-      if (Math.sin(angle) < -0.66) continue;
-      const radius = 49 + ring * 27 + random() * 8;
-      dummy.position.set(Math.cos(angle) * radius, -3, Math.sin(angle) * radius);
-      dummy.scale.set(17 + random() * 9, 6 + ring * 3 + random() * 6, 14 + random() * 11);
-      dummy.rotation.set(0, -angle, 0);
-      dummy.updateMatrix();
-      hills.setMatrixAt(hillIndex, dummy.matrix);
-      hills.setColorAt(hillIndex++, color.set(ring ? 6982305 : 7575411).multiplyScalar(0.8 + random() * 0.27));
-    }
-    hills.count = hillIndex;
-    horizon.add(hills);
+    scene.add(createTownHorizon(false, random));
     let releaseVelocity = 0, wasNear = false, nextPrint = 0;
     const lastPrint = new Vector2();
     return (position, dt, cameraPosition) => {
@@ -35724,6 +35703,31 @@ void main() {
       wasNear = Boolean(near);
     };
   }
+  function createTownHorizon(wide = false, random = Math.random) {
+    const dummy = new Object3D(), color = new Color();
+    const base = new Mesh(new CircleGeometry(wide ? 260 : 123, 72), new MeshLambertMaterial({ color: 8035173 }));
+    base.rotation.x = -Math.PI / 2;
+    base.position.y = -0.69;
+    const horizon = new Group();
+    horizon.name = "town-horizon";
+    horizon.add(base);
+    const hills = new InstancedMesh(new SphereGeometry(1, 20, 10), new MeshLambertMaterial(), 32);
+    let hillIndex = 0;
+    for (let i2 = 0; i2 < 32; i2++) {
+      const ring = i2 < 16 ? 0 : 1, angle = i2 % 16 / 16 * Math.PI * 2 + ring * 0.17;
+      if (!wide && Math.sin(angle) < -0.66) continue;
+      const radius = (wide ? 78 : 49) + ring * 27 + random() * 8;
+      dummy.position.set(Math.cos(angle) * radius, -3, Math.sin(angle) * radius);
+      dummy.scale.set(17 + random() * 9, 6 + ring * 3 + random() * 6, 14 + random() * 11);
+      dummy.rotation.set(0, -angle, 0);
+      dummy.updateMatrix();
+      hills.setMatrixAt(hillIndex, dummy.matrix);
+      hills.setColorAt(hillIndex++, color.set(ring ? 6982305 : 7575411).multiplyScalar(0.8 + random() * 0.27));
+    }
+    hills.count = hillIndex;
+    horizon.add(hills);
+    return horizon;
+  }
 
   // src/world-map.js
   function showWorld(buildTerrain, choose) {
@@ -35733,12 +35737,14 @@ void main() {
     layer.innerHTML = '<canvas></canvas><button class="world-back"></button>';
     document.body.append(layer);
     const canvas = layer.firstChild, renderer = new WebGLRenderer({ canvas, antialias: true });
-    const scene = new Scene(), camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
+    const scene = new Scene(), camera = new PerspectiveCamera(55, 1, 0.1, 380);
     scene.background = new Color(12242914);
-    scene.fog = new Fog(12242914, 92, 190);
+    scene.fog = new Fog(12967150, 92, 230);
     const sun = new DirectionalLight(16773073, 2);
     sun.position.set(-25, 45, 18);
     scene.add(sun, new HemisphereLight(16776683, 11585198, 2));
+    createTownSky(scene, sun)();
+    scene.add(createTownHorizon(true));
     buildTerrain(scene);
     const regions = [["\u9F20\u9F20\u5C0F\u9547", 0, 0, 18, "town"], ["\u77E5\u8BC6\u68EE\u6797", 0, -47, 16, "forest"], ["\u5976\u519C\u9547", -28, 0, 0], ["\u672A\u77E5\u533A\u57DF", 28, 0, 0]];
     for (const [name, , , , id] of regions) {
@@ -35751,15 +35757,16 @@ void main() {
       }
       layer.append(label);
     }
-    let yaw = -0.48, pitch = 0.84, zoom = 1, drag, frame;
-    const center = new Vector3(0, 0, -18), labels = layer.querySelectorAll(".world-region");
+    let yaw = -0.34, pitch = 0.32, zoom = 1, drag, frame;
+    const center = new Vector3(0, 0.8, -18), labels = layer.querySelectorAll(".world-region");
     function paint() {
       frame = 0;
-      const w = layer.clientWidth, h = layer.clientHeight, half = Math.max(34, 47 * h / w) / zoom;
+      const w = layer.clientWidth, h = layer.clientHeight;
+      if (!w || !h) return;
       if (canvas.width !== w || canvas.height !== h) renderer.setSize(w, h, false);
-      Object.assign(camera, { top: half, bottom: -half, left: -half * w / h, right: half * w / h });
+      camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      camera.position.setFromSphericalCoords(100, Math.PI / 2 - pitch, yaw).add(center);
+      camera.position.setFromSphericalCoords(78 * Math.max(1, 1.22 / camera.aspect) / zoom, Math.PI / 2 - pitch, yaw).add(center);
       camera.lookAt(center);
       renderer.render(scene, camera);
       regions.forEach(([, x2, z], i2) => {
@@ -35804,11 +35811,11 @@ void main() {
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
       if (Math.hypot(dx, dy) > 5) drag.moved = true;
       if (drag.pan) {
-        const k = 2 * camera.top / layer.clientHeight;
-        center.copy(drag.center).add(new Vector3(-dx * k, 0, -dy * k / Math.sin(pitch)).applyAxisAngle(new Vector3(0, 1, 0), yaw));
+        const k = 2 * camera.position.distanceTo(center) * Math.tan(MathUtils.degToRad(camera.fov / 2)) / layer.clientHeight;
+        center.copy(drag.center).add(new Vector3(-dx * k, 0, -dy * k / Math.max(0.2, Math.sin(pitch))).applyAxisAngle(new Vector3(0, 1, 0), yaw));
       } else {
         yaw = drag.yaw - dx * 7e-3;
-        pitch = MathUtils.clamp(drag.pitch + dy * 5e-3, 0.48, 1.45);
+        pitch = MathUtils.clamp(drag.pitch + dy * 5e-3, 0.07, 1.45);
       }
       refresh();
     };
@@ -35819,7 +35826,7 @@ void main() {
       if (!click) return;
       const ray = new Raycaster(), p = new Vector3();
       ray.setFromCamera({ x: 2 * e.clientX / layer.clientWidth - 1, y: 1 - 2 * e.clientY / layer.clientHeight }, camera);
-      ray.ray.intersectPlane(new Plane(new Vector3(0, 1, 0), 0), p);
+      if (!ray.ray.intersectPlane(new Plane(new Vector3(0, 1, 0), 0), p)) return;
       const region = regions.find(([, x2, z, r]) => Math.hypot(x2 - p.x, z - p.z) < r);
       if (region?.[4]) go(region[4]);
     };

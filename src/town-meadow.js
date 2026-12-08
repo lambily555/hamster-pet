@@ -140,25 +140,7 @@ export function createTownMeadow(scene, roads, buildings) {
   enableFootsteps(material,false);
   enableFootsteps(blooms.material,true);
 
-  const base=new THREE.Mesh(new THREE.CircleGeometry(123,72),new THREE.MeshLambertMaterial({color:0x7a9b65}));
-  base.rotation.x=-Math.PI/2;
-  base.position.y=-.69;
-  const horizon=new THREE.Group();horizon.name="town-horizon";horizon.add(base);scene.add(horizon);
-  const hills=new THREE.InstancedMesh(new THREE.SphereGeometry(1,20,10),new THREE.MeshLambertMaterial(),32);
-  let hillIndex=0;
-  for(let i=0;i<32;i++){
-    const ring=i<16?0:1, angle=i%16/16*Math.PI*2+ring*.17;
-    if(Math.sin(angle)<-.66)continue;
-    const radius=49+ring*27+random()*8;
-    dummy.position.set(Math.cos(angle)*radius,-3,Math.sin(angle)*radius);
-    dummy.scale.set(17+random()*9,6+ring*3+random()*6,14+random()*11);
-    dummy.rotation.set(0,-angle,0);
-    dummy.updateMatrix();
-    hills.setMatrixAt(hillIndex,dummy.matrix);
-    hills.setColorAt(hillIndex++,color.set(ring?0x6a8aa1:0x739773).multiplyScalar(.8+random()*.27));
-  }
-  hills.count=hillIndex;
-  horizon.add(hills);
+  scene.add(createTownHorizon(false,random));
   // Critical damping: x(t) = (x0 + (v0 + omega*x0)*t) * exp(-omega*t).
   // Effective natural angular frequency for the short grass blades.
   let releaseVelocity=0,wasNear=false,nextPrint=0;
@@ -198,4 +180,28 @@ export function createTownMeadow(scene, roads, buildings) {
     }
     wasNear=Boolean(near);
   };
+}
+
+export function createTownHorizon(wide=false,random=Math.random){
+  const dummy=new THREE.Object3D(),color=new THREE.Color();
+  const base=new THREE.Mesh(new THREE.CircleGeometry(wide?260:123,72),new THREE.MeshLambertMaterial({color:0x7a9b65}));
+  base.rotation.x=-Math.PI/2;
+  base.position.y=-.69;
+  const horizon=new THREE.Group();horizon.name="town-horizon";horizon.add(base);
+  const hills=new THREE.InstancedMesh(new THREE.SphereGeometry(1,20,10),new THREE.MeshLambertMaterial(),32);
+  let hillIndex=0;
+  for(let i=0;i<32;i++){
+    const ring=i<16?0:1, angle=i%16/16*Math.PI*2+ring*.17;
+    if(!wide&&Math.sin(angle)<-.66)continue;
+    const radius=(wide?78:49)+ring*27+random()*8;
+    dummy.position.set(Math.cos(angle)*radius,-3,Math.sin(angle)*radius);
+    dummy.scale.set(17+random()*9,6+ring*3+random()*6,14+random()*11);
+    dummy.rotation.set(0,-angle,0);
+    dummy.updateMatrix();
+    hills.setMatrixAt(hillIndex,dummy.matrix);
+    hills.setColorAt(hillIndex++,color.set(ring?0x6a8aa1:0x739773).multiplyScalar(.8+random()*.27));
+  }
+  hills.count=hillIndex;
+  horizon.add(hills);
+  return horizon;
 }
