@@ -1,3 +1,8 @@
+## v1.6.34
+
+- 世界总览恢复原有三维建筑、地形和森林，点击小镇地块进入独立场景。
+- Restore the original 3D world and open the separate town scene by selecting its grounds.
+
 ## v1.6.33
 
 - Windows 托盘加入「重启鼠鼠」。已准备的更新会在重启时安装。

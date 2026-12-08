@@ -35726,7 +35726,7 @@ void main() {
   }
 
   // src/world-map.js
-  function showWorld(places2, choose) {
+  function showWorld(buildTerrain, choose) {
     const layer = document.createElement("section");
     layer.id = "worldMap";
     layer.dataset.i18nUser = "";
@@ -35734,32 +35734,14 @@ void main() {
     document.body.append(layer);
     const canvas = layer.firstChild, renderer = new WebGLRenderer({ canvas, antialias: true });
     const scene = new Scene(), camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
-    scene.background = new Color(13887196);
+    scene.background = new Color(12242914);
+    scene.fog = new Fog(12242914, 92, 190);
     const sun = new DirectionalLight(16773073, 2);
     sun.position.set(-25, 45, 18);
     scene.add(sun, new HemisphereLight(16776683, 11585198, 2));
-    const material3 = new MeshLambertMaterial(), box3 = new BoxGeometry(), pine = new ConeGeometry(0.92, 2.7, 7);
-    const island = new CylinderGeometry(1, 1.035, 1.2, 64), roof = new ConeGeometry(2, 1.2, 4);
-    const batches = /* @__PURE__ */ new Map();
-    function add(shape, x2, y, z, color, w = 1, h = 1, d = 1, rotation = 0) {
-      if (!batches.has(shape)) batches.set(shape, []);
-      const node = new Object3D();
-      node.position.set(x2, y, z);
-      node.scale.set(w, h, d);
-      node.rotation.y = rotation;
-      node.updateMatrix();
-      batches.get(shape).push([node.matrix, color]);
-    }
-    const regions = [["\u9F20\u9F20\u5C0F\u9547", 0, 0, 18, "town"], ["\u77E5\u8BC6\u68EE\u6797", 0, -34, 13, "forest"], ["\u5976\u519C\u9547", -35, 0, 13], ["\u672A\u77E5\u533A\u57DF", 35, 0, 13]];
-    for (const [name, x2, z, r, id] of regions) {
-      add(island, x2, -0.6, z, id ? x2 === 0 && z === 0 ? 10930028 : 8631923 : 12833461, r, 1, r);
-      for (let i2 = 0; i2 < 56; i2++) {
-        const a = i2 * 2.4, k = r * (0.72 + 0.22 * Math.sin(i2 * 13)), s = 0.6 + 0.55 * Math.abs(Math.sin(i2 * 4));
-        const tx = x2 + k * Math.sin(a), tz = z + k * Math.cos(a);
-        if (Math.abs(tx) < 2 || id === "town" && (Math.abs(tz + 1.3) < 1.3 || places2.some(([, px2, pz2]) => Math.hypot(tx - px2, tz - pz2) < 2.6))) continue;
-        if (id === "forest" && Math.abs(k - 7) < 2.8) continue;
-        add(pine, tx, s * 1.35, tz, !id ? 10795417 : [4421976, 6458442, 7577175][i2 % 3], s, s, s);
-      }
+    buildTerrain(scene);
+    const regions = [["\u9F20\u9F20\u5C0F\u9547", 0, 0, 18, "town"], ["\u77E5\u8BC6\u68EE\u6797", 0, -47, 16, "forest"], ["\u5976\u519C\u9547", -28, 0, 0], ["\u672A\u77E5\u533A\u57DF", 28, 0, 0]];
+    for (const [name, , , , id] of regions) {
       const label = document.createElement(id ? "button" : "span");
       label.textContent = window.TownI18n.t(name);
       label.className = "world-region";
@@ -35769,41 +35751,11 @@ void main() {
       }
       layer.append(label);
     }
-    add(box3, 0, 0.03, -15, 15718052, 1.4, 0.09, 54);
-    add(box3, 0, 0.05, -1.3, 15718052, 31, 0.09, 1.3);
-    for (const [name, x2, z, color] of places2) {
-      if (name === "\u4E2D\u5FC3\u5E7F\u573A") {
-        add(island, x2, 0.15, z, 15391153, 3, 0.25, 2);
-        continue;
-      }
-      if (name === "\u5C0F\u83DC\u56ED" || name === "\u5893\u5730") {
-        for (let i2 = -1; i2 <= 1; i2++) add(box3, x2 + i2, 0.2, z, color, 0.78, 0.4, 2.2);
-        continue;
-      }
-      add(box3, x2, 0.82, z, color, 2.6, 1.64, 2.2);
-      add(roof, x2, 2.22, z, z < 0 ? 10052941 : 5404536, 1.12, 1, 1, Math.PI / 4);
-      add(box3, x2, 0.57, z + 1.12, 7360321, 0.65, 1.14, 0.1);
-      for (const side of [-1, 1]) add(box3, x2 + side * 0.85, 1, z + 1.12, 16773043, 0.48, 0.58, 0.1);
-    }
-    for (let i2 = 0; i2 < 5; i2++) {
-      const a = i2 * Math.PI * 0.4, x2 = 7 * Math.sin(a), z = -34 + 7 * Math.cos(a);
-      add(island, x2, 0.12, z, 16374437, 2, 0.25, 2);
-      add(roof, x2, 1.5, z, 11958595, 1, 1, 1);
-    }
-    add(pine, 0, 4, -34, 3238989, 4, 3, 4);
-    for (const [shape, items] of batches) {
-      const mesh = new InstancedMesh(shape, material3, items.length);
-      items.forEach(([matrix, color], i2) => {
-        mesh.setMatrixAt(i2, matrix);
-        mesh.setColorAt(i2, new Color(color));
-      });
-      scene.add(mesh);
-    }
     let yaw = -0.48, pitch = 0.84, zoom = 1, drag, frame;
-    const center = new Vector3(0, 0, -14), labels = layer.querySelectorAll(".world-region");
+    const center = new Vector3(0, 0, -18), labels = layer.querySelectorAll(".world-region");
     function paint() {
       frame = 0;
-      const w = layer.clientWidth, h = layer.clientHeight, half = Math.max(33, 54 * h / w) / zoom;
+      const w = layer.clientWidth, h = layer.clientHeight, half = Math.max(34, 47 * h / w) / zoom;
       if (canvas.width !== w || canvas.height !== h) renderer.setSize(w, h, false);
       Object.assign(camera, { top: half, bottom: -half, left: -half * w / h, right: half * w / h });
       camera.updateProjectionMatrix();
@@ -35823,9 +35775,14 @@ void main() {
       cancelAnimationFrame(frame);
       window.removeEventListener("resize", refresh);
       window.removeEventListener("keydown", key2);
-      scene.children.forEach((o) => o.dispose?.());
-      batches.forEach((_, g) => g.dispose());
-      material3.dispose();
+      const geometries = /* @__PURE__ */ new Set(), materials3 = /* @__PURE__ */ new Set();
+      scene.traverse((object) => {
+        if (object.geometry) geometries.add(object.geometry);
+        if (object.material) for (const material3 of [object.material].flat()) materials3.add(material3);
+        if (object.isInstancedMesh) object.dispose();
+      });
+      geometries.forEach((geometry) => geometry.dispose());
+      materials3.forEach((material3) => material3.dispose());
       renderer.dispose();
       renderer.forceContextLoss();
       layer.remove();
@@ -36461,6 +36418,7 @@ void main() {
       return mesh(new IcosahedronGeometry(r, 1), color, x2, y, z, parent);
     }
     function guide(x2, z) {
+      if (!models) return new Group();
       const rig = models.create("three-line");
       rig.userData.sharedTownModel = true;
       rig.position.set(x2, 0, z);
@@ -47478,7 +47436,64 @@ void main() {
     } };
     return forestUI ??= installKnowledgeForest(forestModels);
   }
-  window.openWorldMap = (callback) => showWorld(places, callback);
+  function createTownTerrain(scene) {
+    const ground = new Mesh(new CylinderGeometry(18, 18.5, 0.65, 64), worldMaterial("grass", 7905613));
+    ground.position.y = -0.35;
+    ground.receiveShadow = true;
+    applyWorldSurface(ground, "grass");
+    const earth = worldMaterial("soil", 9730649);
+    ground.material = [earth, ground.material, earth];
+    scene.add(ground);
+    const pathMat = worldMaterial("gravel", 14072978);
+    const meadowRoads = [];
+    const road = (x2, z, w, d, angle = 0) => {
+      const m = new Mesh(new BoxGeometry(w, 0.035, d), pathMat);
+      m.position.set(x2, 0.01, z);
+      m.rotation.y = angle;
+      m.receiveShadow = true;
+      applyWorldSurface(m, "gravel");
+      scene.add(m);
+      meadowRoads.push(m);
+    };
+    road(0, -1.3, 28, 1.05);
+    road(0, 0.1, 1.05, 25.2);
+    road(1, 8.2, 2, 0.75);
+    road(2, 8.825, 0.75, 1.25);
+    places.filter((p) => p[0] !== "\u4E2D\u5FC3\u5E7F\u573A" && p[0] !== "\u5893\u5730").forEach((p) => {
+      const e = entrance(p[0]), near = Math.abs(e.x) < Math.abs(e.z + 1.3) ? { x: 0, z: e.z } : { x: e.x, z: -1.3 }, dx = e.x - near.x, dz = e.z - near.z, len = Math.hypot(dx, dz);
+      if (len > 0.1) road((e.x + near.x) / 2, (e.z + near.z) / 2, 0.75, len, Math.atan2(dx, dz));
+    });
+    const landscape = new Mesh(new PlaneGeometry(160, 160), worldMaterial("grass", 8362856));
+    landscape.rotation.x = -Math.PI / 2;
+    landscape.position.y = -0.7;
+    applyWorldSurface(landscape, "grass");
+    scene.add(landscape);
+    scene.add(createBoundaryTrees());
+    return { meadowRoads, landscape };
+  }
+  function createTownExteriors(scene, interactive) {
+    const models = /* @__PURE__ */ new Map();
+    for (const place of places) {
+      const [name] = place, model = roundedBuilding(...place);
+      model.rotation.y = facing(name);
+      if (interactive) installBuildingPortal(model, name);
+      finishBuildingSurfaces(model, name);
+      if (name === "\u9F20\u9F20\u5C0F\u5C4B") model.scale.set(cottageExpansion, 1, cottageExpansion);
+      models.set(name, model);
+      scene.add(model);
+    }
+    return models;
+  }
+  window.openWorldMap = (callback) => showWorld((scene) => {
+    createTownTerrain(scene);
+    createTownExteriors(scene, false);
+    const forest = createKnowledgeForestLandscape(true).root;
+    forest.position.set(0, 0, -47);
+    scene.add(forest);
+    const trail = new Mesh(new BoxGeometry(2.4, 0.06, 12), worldMaterial("gravel", 14271643));
+    trail.position.set(0, -0.65, -25);
+    scene.add(trail);
+  }, callback);
   window.openWorldForest = (state) => {
     forestController().syncResidents(state);
     window.dispatchEvent(new Event("town-open-forest"));
@@ -47522,32 +47537,7 @@ void main() {
     scene.environmentIntensity = 0.25;
     environment.dispose();
     pmrem.dispose();
-    const ground = new Mesh(new CylinderGeometry(18, 18.5, 0.65, 64), worldMaterial("grass", 7905613));
-    ground.position.y = -0.35;
-    ground.receiveShadow = true;
-    applyWorldSurface(ground, "grass");
-    const earth = worldMaterial("soil", 9730649);
-    ground.material = [earth, ground.material, earth];
-    scene.add(ground);
-    const pathMat = worldMaterial("gravel", 14072978);
-    const meadowRoads = [];
-    const road = (x2, z, w, d, angle = 0) => {
-      const m = new Mesh(new BoxGeometry(w, 0.035, d), pathMat);
-      m.position.set(x2, 0.01, z);
-      m.rotation.y = angle;
-      m.receiveShadow = true;
-      applyWorldSurface(m, "gravel");
-      scene.add(m);
-      meadowRoads.push(m);
-    };
-    road(0, -1.3, 28, 1.05);
-    road(0, 0.1, 1.05, 25.2);
-    road(1, 8.2, 2, 0.75);
-    road(2, 8.825, 0.75, 1.25);
-    places.filter((p) => p[0] !== "\u4E2D\u5FC3\u5E7F\u573A" && p[0] !== "\u5893\u5730").forEach((p) => {
-      const e = entrance(p[0]), near = Math.abs(e.x) < Math.abs(e.z + 1.3) ? { x: 0, z: e.z } : { x: e.x, z: -1.3 }, dx = e.x - near.x, dz = e.z - near.z, len = Math.hypot(dx, dz);
-      if (len > 0.1) road((e.x + near.x) / 2, (e.z + near.z) / 2, 0.75, len, Math.atan2(dx, dz));
-    });
+    const { meadowRoads, landscape } = createTownTerrain(scene);
     const streetLights = new Group(), lampBulbs = [], lampPositions = [], poolCanvas = document.createElement("canvas");
     poolCanvas.width = poolCanvas.height = 128;
     const poolContext = poolCanvas.getContext("2d"), poolGradient = poolContext.createRadialGradient(64, 64, 4, 64, 64, 64);
@@ -47586,17 +47576,8 @@ void main() {
     finishWorldSurfaces(streetLights);
     scene.add(streetLights);
     scene.add(createTownVerges());
-    const clickable = [], placeModels = /* @__PURE__ */ new Map();
-    places.forEach((place) => {
-      const obj = roundedBuilding(...place);
-      obj.rotation.y = facing(place[0]);
-      placeModels.set(place[0], obj);
-      installBuildingPortal(obj, place[0]);
-      finishBuildingSurfaces(obj, place[0]);
-      if (place[0] === "\u9F20\u9F20\u5C0F\u5C4B") obj.scale.set(cottageExpansion, 1, cottageExpansion);
-      clickable.push(obj);
-      scene.add(obj);
-    });
+    const placeModels = createTownExteriors(scene, true);
+    const clickable = [...placeModels.values()];
     const updateMeadow = createTownMeadow(scene, meadowRoads, [...placeModels.values()]);
     const horizon = scene.getObjectByName("town-horizon");
     const pet = hamster();
@@ -47699,12 +47680,6 @@ void main() {
       const d = destinations.find((d2) => d2[0] === a.place), angle = facing(a.place), [x2, z] = a.point;
       return { button, place: a.place, point: new Vector3(d[1] + x2 * Math.cos(angle) + z * Math.sin(angle), 0.6, d[2] - x2 * Math.sin(angle) + z * Math.cos(angle)) };
     });
-    const landscape = new Mesh(new PlaneGeometry(160, 160), worldMaterial("grass", 8362856));
-    landscape.rotation.x = -Math.PI / 2;
-    landscape.position.y = -0.7;
-    applyWorldSurface(landscape, "grass");
-    scene.add(landscape);
-    scene.add(createBoundaryTrees());
     let yaw = 0, pitch = 0.83, distance3 = 63, drag = null, activePlace = null, savedCamera = null, focusedResident = -1, focusedPup = null, trackedSubject = null, savedFocusCamera = null, worldState = {};
     let hoverPointer = null, hoveredActor = null, hoverUntil = 0;
     let focusedExhibit = null;

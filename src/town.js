@@ -2,7 +2,7 @@ import {shelter} from './town-umbrella.js';
 import {createTownSky} from './town-sky.js';
 import {createTownMeadow} from './town-meadow.js';
 import {showWorld} from './world-map.js';
-import {installKnowledgeForest} from './knowledge-forest.js';
+import {installKnowledgeForest,createKnowledgeForestLandscape} from './knowledge-forest.js';
 import './town-phone-model.js';
 import {selectTrialResidents,applyTrialResident,animateTrialResident,queueResidentModel} from './town-resident-models.js';
 import {createBoundaryTrees} from './town-trees.js';
@@ -152,7 +152,44 @@ function forestController(){
   const forestModels={create:hamster,appearance:(rig,n)=>{setHamsterCoat(rig,n.coat,n.ageYears);applyTrialResident(rig,n);rig.scale.setScalar(window.TownSimulation.growthScale(n.ageYears??.7))},animate:(rig,time,moving)=>{const {x,y,z}=rig.position,heading=rig.rotation.y;walk(rig,time,0,x,z,{moving,heading});animateTrialResident(rig,time,{moving});rig.position.y+=y}};
   return forestUI??=installKnowledgeForest(forestModels);
 }
-window.openWorldMap=callback=>showWorld(places,callback);
+function createTownTerrain(scene){
+  const ground=new THREE.Mesh(new THREE.CylinderGeometry(18,18.5,.65,64),worldMaterial('grass',0x78a14d));ground.position.y=-.35;ground.receiveShadow=true;applyWorldSurface(ground,'grass');const earth=worldMaterial('soil',0x947a59);ground.material=[earth,ground.material,earth];scene.add(ground);
+  const pathMat=worldMaterial('gravel',0xd6bc92);
+  const meadowRoads=[];
+  const road=(x,z,w,d,angle=0)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,.035,d),pathMat);m.position.set(x,.01,z);m.rotation.y=angle;m.receiveShadow=true;applyWorldSurface(m,'gravel');scene.add(m);meadowRoads.push(m)};
+  road(0,-1.3,28,1.05);road(0,.1,1.05,25.2);
+  // 墓园支路先横向离开主路，再正对大门接入，铺到门槛。
+  road(1,8.2,2,.75);road(2,8.825,.75,1.25);
+  places.filter(p=>p[0]!=='中心广场'&&p[0]!=='墓地').forEach(p=>{const e=entrance(p[0]),near=Math.abs(e.x)<Math.abs(e.z+1.3)?{x:0,z:e.z}:{x:e.x,z:-1.3},dx=e.x-near.x,dz=e.z-near.z,len=Math.hypot(dx,dz);if(len>.1)road((e.x+near.x)/2,(e.z+near.z)/2,.75,len,Math.atan2(dx,dz))});
+  const landscape=new THREE.Mesh(new THREE.PlaneGeometry(160,160),worldMaterial('grass',0x7f9b68));landscape.rotation.x=-Math.PI/2;landscape.position.y=-.7;applyWorldSurface(landscape,'grass');scene.add(landscape);
+  scene.add(createBoundaryTrees());
+  return {meadowRoads,landscape};
+}
+
+function createTownExteriors(scene,interactive){
+  const models=new Map();
+  for(const place of places){
+    const [name]=place,model=roundedBuilding(...place);
+    model.rotation.y=facing(name);
+    if(interactive)installBuildingPortal(model,name);
+    finishBuildingSurfaces(model,name);
+    if(name==='鼠鼠小屋')model.scale.set(cottageExpansion,1,cottageExpansion);
+    models.set(name,model);
+    scene.add(model);
+  }
+  return models;
+}
+
+window.openWorldMap=callback=>showWorld(scene=>{
+  createTownTerrain(scene);
+  createTownExteriors(scene,false);
+  const forest=createKnowledgeForestLandscape(true).root;
+  forest.position.set(0,0,-47);
+  scene.add(forest);
+  const trail=new THREE.Mesh(new THREE.BoxGeometry(2.4,.06,12),worldMaterial('gravel',0xd9c49b));
+  trail.position.set(0,-.65,-25);
+  scene.add(trail);
+},callback);
 window.openWorldForest=state=>{
   forestController().syncResidents(state);
   window.dispatchEvent(new Event('town-open-forest'));
@@ -164,18 +201,12 @@ function init() {
   const camera=new THREE.PerspectiveCamera(38,1,.1,240); camera.position.set(13,15,17);camera.lookAt(0,0,1);
   const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});const maxPixelRatio=Math.min(devicePixelRatio,1.25);let renderRatio=Math.min(.9,maxPixelRatio),frameAverage=32,nextRatioCheck=0;renderer.setPixelRatio(renderRatio);renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
   const ambient=new THREE.HemisphereLight(0xfff4df,0x66766d,2.4);scene.add(ambient);const sun=new THREE.DirectionalLight(0xffe4bd,3.1);sun.position.set(-5.5,5.6,-23);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);Object.assign(sun.shadow.camera,{left:-20,right:20,top:20,bottom:-20,near:.5,far:60});sun.shadow.radius=2;sun.shadow.normalBias=.012;sun.shadow.bias=-.00015;scene.add(sun);const skyStart=scene.children.length;const updateSky=createTownSky(scene,sun);const skyObjects=scene.children.slice(skyStart);const skyLayers=new Map(skyObjects.map(object=>[object,object.layers.mask]));const pmrem=new THREE.PMREMGenerator(renderer),environment=new RoomEnvironment();scene.environment=pmrem.fromScene(environment,.04).texture;scene.environmentIntensity=.25;environment.dispose();pmrem.dispose();
-  const ground=new THREE.Mesh(new THREE.CylinderGeometry(18,18.5,.65,64),worldMaterial('grass',0x78a14d));ground.position.y=-.35;ground.receiveShadow=true;applyWorldSurface(ground,'grass');const earth=worldMaterial('soil',0x947a59);ground.material=[earth,ground.material,earth];scene.add(ground);
-  const pathMat=worldMaterial('gravel',0xd6bc92);
-  const meadowRoads=[];
-  const road=(x,z,w,d,angle=0)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,.035,d),pathMat);m.position.set(x,.01,z);m.rotation.y=angle;m.receiveShadow=true;applyWorldSurface(m,'gravel');scene.add(m);meadowRoads.push(m)};
-  road(0,-1.3,28,1.05);road(0,.1,1.05,25.2);
-  // 墓园支路先横向离开主路，再正对大门接入，铺到门槛。
-  road(1,8.2,2,.75);road(2,8.825,.75,1.25);
-  places.filter(p=>p[0]!=='中心广场'&&p[0]!=='墓地').forEach(p=>{const e=entrance(p[0]),near=Math.abs(e.x)<Math.abs(e.z+1.3)?{x:0,z:e.z}:{x:e.x,z:-1.3},dx=e.x-near.x,dz=e.z-near.z,len=Math.hypot(dx,dz);if(len>.1)road((e.x+near.x)/2,(e.z+near.z)/2,.75,len,Math.atan2(dx,dz))});
+  const {meadowRoads,landscape}=createTownTerrain(scene);
   const streetLights=new THREE.Group(),lampBulbs=[],lampPositions=[],poolCanvas=document.createElement('canvas');poolCanvas.width=poolCanvas.height=128;const poolContext=poolCanvas.getContext('2d'),poolGradient=poolContext.createRadialGradient(64,64,4,64,64,64);poolGradient.addColorStop(0,'rgba(255,224,158,.9)');poolGradient.addColorStop(.38,'rgba(255,213,128,.48)');poolGradient.addColorStop(1,'rgba(255,205,110,0)');poolContext.fillStyle=poolGradient;poolContext.fillRect(0,0,128,128);const poolTexture=new THREE.CanvasTexture(poolCanvas);poolTexture.colorSpace=THREE.SRGBColorSpace;
   function streetLamp(x,z,yaw){const lamp=new THREE.Group(),metal=new THREE.MeshStandardMaterial({color:0x303633,roughness:.76}),shade=new THREE.MeshStandardMaterial({color:0x4d5349,roughness:.72}),bulbMaterial=new THREE.MeshStandardMaterial({color:0xffe3a4,emissive:0xffc766,emissiveIntensity:0});const pole=new THREE.Mesh(new THREE.CylinderGeometry(.045,.065,1.65,10),metal);pole.position.y=.83;const arm=new THREE.Mesh(new THREE.BoxGeometry(.48,.055,.055),metal);arm.position.set(.2,1.61,0);const cap=new THREE.Mesh(new THREE.ConeGeometry(.22,.2,16),shade);cap.position.set(.41,1.49,0);cap.rotation.z=Math.PI;const bulb=new THREE.Mesh(new THREE.SphereGeometry(.105,14,10),bulbMaterial);bulb.position.set(.41,1.42,0);const light=new THREE.PointLight(0xffc978,0,4.8,2);light.visible=false;light.position.copy(bulb.position);const pool=new THREE.Mesh(new THREE.CircleGeometry(2.05,32),new THREE.MeshBasicMaterial({map:poolTexture,color:0xffe0a0,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));pool.rotation.x=-Math.PI/2;pool.position.set(.41,.025,0);lamp.add(pole,arm,cap,bulb,light,pool);lamp.position.set(x,0,z);lamp.rotation.y=yaw;streetLights.add(lamp);lampBulbs.push({material:bulbMaterial,light,pool});lampPositions.push([x,z])}
   lampLayout().forEach(({x,z,yaw})=>streetLamp(x,z,yaw));finishWorldSurfaces(streetLights);scene.add(streetLights);scene.add(createTownVerges());
-  const clickable=[],placeModels=new Map();places.forEach(place=>{const obj=roundedBuilding(...place);obj.rotation.y=facing(place[0]);placeModels.set(place[0],obj);installBuildingPortal(obj,place[0]);finishBuildingSurfaces(obj,place[0]);if(place[0]==='鼠鼠小屋')obj.scale.set(cottageExpansion,1,cottageExpansion);clickable.push(obj);scene.add(obj)});
+  const placeModels=createTownExteriors(scene,true);
+  const clickable=[...placeModels.values()];
   const updateMeadow=createTownMeadow(scene,meadowRoads,[...placeModels.values()]);
   const horizon=scene.getObjectByName("town-horizon");
 
@@ -195,8 +226,6 @@ function init() {
   const futureRegions=[['奶农镇',-27,0,Math.PI/2],['知识森林',-7.5,-25,0],['未知区域',27,0,-Math.PI/2]].map(([name,x,z,rotation])=>{const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=256;const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;const mesh=new THREE.Mesh(new THREE.PlaneGeometry(36,9),new THREE.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));mesh.rotation.x=-Math.PI/2;mesh.rotateZ(rotation);mesh.position.set(x,-.69,z);scene.add(mesh);if(name==='知识森林'){mesh.userData.townAction='knowledge-forest';clickable.push(mesh)}return {name,canvas,texture,mesh,text:''}});
   function refreshRegionNames(){futureRegions.forEach(region=>{const title=window.TownI18n.t(region.name),status=region.name==='知识森林'?window.TownI18n.t('点击林地进入探索') : window.TownI18n.t('尚未开放'),text=title+'|'+status;if(text===region.text)return;region.text=text;const ctx=region.canvas.getContext('2d');ctx.clearRect(0,0,1024,256);ctx.textAlign='center';ctx.fillStyle='#344b37';ctx.font='600 86px "Microsoft YaHei",sans-serif';ctx.fillText(title,512,114,960);ctx.font='34px "Microsoft YaHei",sans-serif';ctx.fillText(status,512,188,940);region.texture.needsUpdate=true})}
   const outdoorActions=window.TownInteractions.actions.filter(a=>a.point).map(a=>{const button=document.createElement('button');button.className='town-label town-furniture-label';button.textContent=a.object;button.title=a.title+'：'+window.TownInteractions.description(a);button.onclick=()=>window.dispatchEvent(new CustomEvent('town-object-action',{detail:{action:'place-'+a.id,place:a.place}}));button.hidden=true;host.appendChild(button);const d=destinations.find(d=>d[0]===a.place),angle=facing(a.place),[x,z]=a.point;return {button,place:a.place,point:new THREE.Vector3(d[1]+x*Math.cos(angle)+z*Math.sin(angle),.6,d[2]-x*Math.sin(angle)+z*Math.cos(angle))}});
-  const landscape=new THREE.Mesh(new THREE.PlaneGeometry(160,160),worldMaterial('grass',0x7f9b68));landscape.rotation.x=-Math.PI/2;landscape.position.y=-.7;applyWorldSurface(landscape,'grass');scene.add(landscape);
-  scene.add(createBoundaryTrees());
   let yaw=0,pitch=.83,distance=63,drag=null,activePlace=null,savedCamera=null,focusedResident=-1,focusedPup=null,trackedSubject=null,savedFocusCamera=null,worldState={};let hoverPointer=null,hoveredActor=null,hoverUntil=0;let focusedExhibit=null;let lookSensitivity=1;let showFirstPersonHud=false;let firstPerson=false,playerYaw=0,playerPitch=0,playerSavedCamera=null,jumpHeight=0,jumpVelocity=0;const playerKeys=new Set();const roomCache=new Map();
   const target=new THREE.Vector3(0,1,0);
   let room=new THREE.Group();room.visible=false;scene.add(room);

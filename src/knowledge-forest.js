@@ -54,7 +54,7 @@ export function createKnowledgeForestLandscape(compact=false,models){
   }
   function box(w,h,d,color,x,y,z,parent){return mesh(new THREE.BoxGeometry(w,h,d),color,x,y,z,parent)}
   function sphere(r,color,x,y,z,parent){return mesh(new THREE.IcosahedronGeometry(r,1),color,x,y,z,parent)}
-  function guide(x,z){const rig=models.create('three-line');rig.userData.sharedTownModel=true;rig.position.set(x,0,z);scene.add(rig);rig.userData.ready.then(()=>{if(rig.userData.forestDisposed)disposeForestHamster(rig);else models.onReady?.(rig)});return rig}
+  function guide(x,z){if(!models)return new THREE.Group();const rig=models.create('three-line');rig.userData.sharedTownModel=true;rig.position.set(x,0,z);scene.add(rig);rig.userData.ready.then(()=>{if(rig.userData.forestDisposed)disposeForestHamster(rig);else models.onReady?.(rig)});return rig}
   function statue(x,z,color){const g=new THREE.Group();g.position.set(x,0,z);g.userData.forestStatue=true;scene.add(g);sphere(.42,color,0,.5,0,g).scale.set(.85,1,.72);sphere(.32,color,0,.94,0,g);[-1,1].forEach(s=>{sphere(.16,color,s*.23,1.17,0,g);sphere(.105,0xe9b3a3,s*.23,1.17,.1,g);sphere(.047,0x332820,s*.12,1,.26,g);sphere(.1,color,s*.19,.13,.1,g)});sphere(.045,0xb67161,0,.91,.31,g);return g}
   function tree(x,z,size=1,color=0x587e4c){box(.38*size,2*size,.38*size,0x79583d,x,size,z);sphere(1.35*size,color,x,2.4*size,z);sphere(.95*size,color,x-.5*size,3.2*size,z);colliders.push({x,z,r:.5*size})}
     mesh(new THREE.CylinderGeometry(16,16.6,.8,64),0x8b9c69,0,-.45,0);mesh(new THREE.CylinderGeometry(16.7,17,1,64),0x8b7252,0,-1.3,0);
