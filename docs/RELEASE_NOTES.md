@@ -1,3 +1,8 @@
+## v1.6.37
+
+- 桌面 3D 和小镇统一使用三线仓鼠模型，保留装扮、动作、居民毛色和步态。桌面近景另有精简毛发。
+- The desktop pet and town share the new dwarf hamster model with rigged motion, outfits and coat variants. Desktop close-ups add lightweight fur.
+
 ## v1.6.36
 
 - 主页直接进入原来的小镇场景，知识森林从小镇地图进入。

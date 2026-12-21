@@ -119,7 +119,7 @@ NPC日常动态也会按活动地点配小镇实景图；图片按需生成并�
 
 
 ## 便携版创建桌面快捷方式
-将 Release 中的 create-desktop-shortcut.cmd 与 hamster-pet-portable-1.6.36.exe 放在同一文件夹后，双击 create-desktop-shortcut.cmd。脚本只创建当前用户的桌面快捷方式，不启动程序；已有同名快捷方式时会提示，不会覆盖。请先把便携程序放到固定位置，移动文件夹后需删除旧快捷方式再重新创建。便携版是 Windows 免安装版，不是手机版。
+将 Release 中的 create-desktop-shortcut.cmd 与 hamster-pet-portable-1.6.37.exe 放在同一文件夹后，双击 create-desktop-shortcut.cmd。脚本只创建当前用户的桌面快捷方式，不启动程序；已有同名快捷方式时会提示，不会覆盖。请先把便携程序放到固定位置，移动文件夹后需删除旧快捷方式再重新创建。便携版是 Windows 免安装版，不是手机版。
 
 
 ## 知识森林 / Forest of Knowledge
@@ -131,7 +131,13 @@ Explore five woodland camps with 15 hamster-care questions, explanations, a save
 
 ![知识森林实际界面 / Forest of Knowledge](docs/knowledge-forest.png)
 
-## 居民模型试用 / Resident model trial
+## 三线仓鼠 3D 模型 / Dwarf hamster model
+
+v1.6.37 源码使用项目作者的仓鼠照片和腾讯混元生成的基础网格，经 Blender 调整体型、爪部和眼睛高光后导出实时版。桌面 3D 形态、小镇主鼠、居民、幼鼠及知识森林访客共用 balanced.glb。运行时绑定骨骼，分别驱动转头、前爪动作和交替步态。为控制多人同屏开销，小镇使用烘焙自贴图的顶点颜色和背纹，桌面近景额外加载 balanced-fur.bin 的精简毛发。真实动态与仿真形态保持不变。旧安装包不含本次替换。
+
+The desktop 3D pet, town residents, pups and forest visitors share a lightweight dwarf hamster based on the owner's photos and a Tencent Hunyuan mesh refined in Blender. Runtime skinning drives the head, paws and gait. The town uses baked vertex colors. The desktop close-up adds a reduced fur layer. Older installers do not include this change.
+
+### 历史版本 v1.6.6 居民模型试用（已替换） / Previous resident models (superseded)
 
 源码现包含两款新模型：Mint Pet Hamster（CC0）及Hariidesu的Sketchfab hamster（CC BY 4.0）。每款最多分配给10位在世居民，居民不足20位时按现有人数均衡分配，不生成额外人口。模型与毛色写入居民资料，重载或排序不换模；主鼠不替换，森林中的同一居民保持一致。Mint款有银白、布丁、灰黑、灰紫毛色；金丝熊款有巧波（巧克力白斑）、火波（橙红白斑）、锈色、本色、奶油、黑色和银白。配色是游戏外观，不模拟真实品种遗传。加载失败保留原模型。
 

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js';
+import {loadHamster} from './balanced-model.js';
 
 const canvas = document.querySelector('#hamster3d');
 const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
@@ -13,7 +13,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(27, 1, 0.01, 100);
-camera.position.set(0, 1.05, 5.4);
+camera.position.set(0, 1.05, 6.35);
 camera.lookAt(0, 0.78, 0);
 scene.add(new THREE.HemisphereLight(0xfff6e8, 0x55483e, 2.15));
 const key = new THREE.DirectionalLight(0xffead2, 3.1);
@@ -29,28 +29,6 @@ scene.add(stage);
 const modelRig = new THREE.Group();
 modelRig.rotation.order = 'YXZ';
 stage.add(modelRig);
-
-const texture = new THREE.TextureLoader().load('../assets/models/booth-hamster/restored/Assets/Ham/Texture/Ham.png');
-texture.colorSpace = THREE.SRGBColorSpace;
-texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-const bodyMaterial = new THREE.MeshStandardMaterial({ map: texture, color: 0x9b9d98, roughness: 0.94, metalness: 0 });
-bodyMaterial.onBeforeCompile = shader => {
-  shader.vertexShader = shader.vertexShader
-    .replace('#include <common>', '#include <common>\nvarying vec3 vHamWorld;')
-    .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvHamWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-  shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', '#include <common>\nvarying vec3 vHamWorld;')
-    .replace('vec4 diffuseColor = vec4( diffuse, opacity );', `
-      float bellyLow = 1.0 - smoothstep(0.28, 1.18, vHamWorld.y);
-      float bellyFront = smoothstep(-0.28, 0.34, vHamWorld.z);
-      float belly = clamp(bellyLow * bellyFront, 0.0, 0.82);
-      vec3 grayBack = vec3(0.56, 0.58, 0.57);
-      vec3 whiteBelly = vec3(1.0, 0.98, 0.94);
-      vec4 diffuseColor = vec4(mix(grayBack, whiteBelly, belly), opacity);
-    `);
-};
-const eyeMaterial = new THREE.MeshPhysicalMaterial({ color: 0x080706, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.04 });
-const whiskerMaterial = new THREE.MeshStandardMaterial({ color: 0xd8d4cc, roughness: 0.9, transparent: true, opacity: 0.78, side: THREE.DoubleSide });
 
 let model = null;
 const bones = {};
@@ -88,8 +66,8 @@ function makeGlasses(unit){
   leftArm.position.set(-unit*.245,0,-unit*.035);rightArm.position.set(unit*.245,0,-unit*.035);
   leftArm.rotation.set(0,.62,Math.PI/2);rightArm.rotation.set(0,-.62,Math.PI/2);
   group.add(left,right,bridge,leftArm,rightArm);
-  group.position.set(0,unit*.17,unit*.31);
-  group.scale.setScalar(.43);
+  group.position.set(0,unit*.16,unit*.24);
+  group.scale.setScalar(.65);
   return finishOutfit(group);
 }
 function makeBow(unit){
@@ -158,7 +136,7 @@ window.addEventListener('pet-outfit',event=>{
   updateOutfitVisibility();
 });
 
-new FBXLoader().load('../assets/models/booth-hamster/restored/Assets/Ham/Mesh/Ham.fbx', object => {
+loadHamster(true).then(object => {
   model = object;
   model.traverse(child => {
     const canonicalBoneName = child.isBone && child.name.startsWith('mixamorig') && !child.name.startsWith('mixamorig:')
@@ -170,16 +148,7 @@ new FBXLoader().load('../assets/models/booth-hamster/restored/Assets/Ham/Mesh/Ha
     }
     if (!child.isMesh && !child.isSkinnedMesh) return;
     child.castShadow = true;
-    child.receiveShadow = true;
-    const chooseMaterial = original => {
-      const name = `${child.name} ${original?.name || ''}`.toLowerCase();
-      if (name.includes('eye')) return eyeMaterial;
-      if (name.includes('hige') || name.includes('whisk')) return whiskerMaterial;
-      return bodyMaterial;
-    };
-    child.material = Array.isArray(child.material)
-      ? child.material.map(chooseMaterial)
-      : chooseMaterial(child.material);
+    child.receiveShadow = false;
   });
   const box = new THREE.Box3().setFromObject(model);
   const size = box.getSize(new THREE.Vector3());
@@ -189,54 +158,8 @@ new FBXLoader().load('../assets/models/booth-hamster/restored/Assets/Ham/Mesh/Ha
   model.position.set(-center.x * scale, -box.min.y * scale - 0.58, -center.z * scale);
   modelRig.add(model);
 
-  // Replace the humanoid FBX T-pose with a real resting forepaw direction.
-  // Work from actual joint positions instead of guessing the bones' local axes.
-  model.updateMatrixWorld(true);
-  const tuckShoulder = (armName, foreArmName) => {
-    const arm = bones[armName];
-    const foreArm = bones[foreArmName];
-    if (!arm || !foreArm || !arm.parent) return;
-    const shoulderModel = model.worldToLocal(arm.getWorldPosition(new THREE.Vector3()));
-    const chestModel = new THREE.Vector3(
-      shoulderModel.x * 0.72,
-      shoulderModel.y - size.y * 0.16,
-      shoulderModel.z + size.z * 0.035
-    );
-    const chestWorld = model.localToWorld(chestModel.clone());
-    const chestParent = arm.parent.worldToLocal(chestWorld);
-    const currentDirection = foreArm.position.clone().normalize().applyQuaternion(base.get(arm));
-    const desiredDirection = chestParent.sub(arm.position).normalize();
-    const correction = new THREE.Quaternion().setFromUnitVectors(currentDirection, desiredDirection);
-    base.set(arm, correction.multiply(base.get(arm).clone()));
-  };
-  tuckShoulder('mixamorig:LeftArm', 'mixamorig:LeftForeArm');
-  tuckShoulder('mixamorig:RightArm', 'mixamorig:RightForeArm');
-  // Apply the new shoulder bases once so the elbow positions are current,
-  // then aim each forearm's hand joint at a visible point on the chest.
-  bones['mixamorig:LeftArm']?.quaternion.copy(base.get(bones['mixamorig:LeftArm']));
-  bones['mixamorig:RightArm']?.quaternion.copy(base.get(bones['mixamorig:RightArm']));
-  model.updateMatrixWorld(true);
-  const tuckForearm = (foreArmName, handName) => {
-    const foreArm = bones[foreArmName];
-    const hand = bones[handName];
-    if (!foreArm || !hand || !foreArm.parent) return;
-    const elbowModel = model.worldToLocal(foreArm.getWorldPosition(new THREE.Vector3()));
-    const side = Math.sign(elbowModel.x) || (foreArmName.includes('Left') ? 1 : -1);
-    const pawModel = new THREE.Vector3(
-      side * size.x * 0.105,
-      center.y + size.y * 0.035,
-      box.max.z + size.z * 0.035
-    );
-    const pawParent = foreArm.parent.worldToLocal(model.localToWorld(pawModel.clone()));
-    const currentDirection = hand.position.clone().normalize().applyQuaternion(base.get(foreArm));
-    const desiredDirection = pawParent.sub(foreArm.position).normalize();
-    const correction = new THREE.Quaternion().setFromUnitVectors(currentDirection, desiredDirection);
-    base.set(foreArm, correction.multiply(base.get(foreArm).clone()));
-  };
-  tuckForearm('mixamorig:LeftForeArm', 'mixamorig:LeftHand');
-  tuckForearm('mixamorig:RightForeArm', 'mixamorig:RightHand');
   attachOutfits(size);
-}, undefined, error => console.error('鼠鼠3D模型加载失败', error));
+}).catch(error => console.error('鼠鼠3D模型加载失败', error));
 
 const shadow = new THREE.Mesh(
   new THREE.CircleGeometry(1.05, 64),
@@ -352,6 +275,8 @@ function pose(t, phase) {
   if (state !== 'wheel') modelRig.position.x *= 0.82;
   rotateBone('mixamorig:Head', headX, headY, headZ);
   rotateBone('mixamorig:Neck', headX * 0.35, headY * 0.32, headZ * 0.25);
+  leftArm *= .68; rightArm *= .68;
+  leftForeArm *= .7; rightForeArm *= .7;
   rotateBone('mixamorig:LeftArm', leftArm, leftArmY, leftArmZ);
   rotateBone('mixamorig:RightArm', rightArm, rightArmY, rightArmZ);
   rotateBone('mixamorig:LeftForeArm', leftForeArm, leftForeArmY, 0);

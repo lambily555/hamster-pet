@@ -90,3 +90,6 @@ Forest terrain geometry and question text are original project content. Forest h
 Source: https://sketchfab.com/3d-models/hamster-e9b90769611e41cdb28476d9f0284ff5 . Creator: Hariidesu (https://sketchfab.com/Hariidesu). License: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/ .
 
 The source is described by its author as AI-generated with Meshy. The project reduced the mesh from 403,963 to 39,999 triangles and added an eight-bone skin plus five animation clips. The original contained no skeleton or animation. The derivative retains CC BY 4.0 attribution; no endorsement is implied. See assets/models/sketchfab-hamster/LICENSE.md for details and reproduction instructions. Only the runtime derivative and license notice are published; original archive and working files remain local.
+
+## balanced.glb and balanced-fur.bin
+Project-specific dwarf hamster based on the owner’s photographs and Tencent Hunyuan output, edited and optimized in Blender. Original photographs, FBX and Blender sources are excluded. No separate third-party reuse license is granted here.

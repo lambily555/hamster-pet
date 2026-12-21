@@ -13,7 +13,7 @@ for(const file of fs.readdirSync(path.join(root,'src'))){
 }
 const manifest=JSON.parse(read('assets/ai-drama-pet/manifest.json'));
 for(const item of Object.values(manifest.actions))assert(exists('assets/ai-drama-pet/'+item.file),'Missing animation '+item.file);
-for(const item of ['Mesh/Ham.fbx','Texture/Ham.png'])assert(exists('assets/models/booth-hamster/restored/Assets/Ham/'+item));
+assert(exists('assets/models/balanced-fur.bin') && exists('assets/models/balanced.glb'),'Missing balanced dwarf hamster');
 for(let n=2;n<=29;n++)assert(exists(`assets/mariah-hall/${String(n).padStart(2,'0')}.jpg`));
 assert.equal(fs.readdirSync(path.join(root,'assets/models/cube-pets')).filter(n=>/^animal-.*\.glb$/.test(n)).length,24);
 for(const kind of ['wood','marble','tile'])for(const channel of ['Color','NormalGL','Roughness'])assert(exists(`assets/town-materials/${kind}-${channel}.jpg`));
