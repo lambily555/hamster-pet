@@ -23,7 +23,7 @@ for (const scale of [.25, .6, 1, 1.65]) {
 const old=clamp({width:310,height:400},{x:0,y:0,width:1920,height:1040},-9999,-9999);
 assert.equal(old.x,-5);assert.equal(old.y,-80);
 const dragSource = source.slice(source.indexOf("ipcMain.on('drag-start'"), source.indexOf("ipcMain.on('drag-end'"));
-for (const form of ['real','ai-drama']) {
+for (const form of ['3d','real','ai-drama']) {
   for (const viaTimer of [true,false]) {
     const handlers = {};
     let timer, position, pointer = {x:500,y:500};
@@ -47,4 +47,4 @@ for (const form of ['real','ai-drama']) {
     }
   }
 }
-console.log(`PASS: ${cases} full-screen drag/scale/multi-monitor cases, including real and ai-drama IPC paths`);
+console.log(`PASS: ${cases} full-screen drag/scale/multi-monitor cases, including 3d, real and ai-drama IPC paths`);

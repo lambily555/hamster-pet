@@ -1,3 +1,8 @@
+## v1.6.38
+
+- Windows 3D 鼠鼠可以拖到屏幕四角和任务栏区域。移动端沿用 v1.6.37。
+- Windows 3D pets can now reach screen corners and the taskbar. Mobile stays on v1.6.37.
+
 ## v1.6.37
 
 - 桌面 3D 和小镇统一使用三线仓鼠模型，保留装扮、动作、居民毛色和步态。桌面近景另有精简毛发。
