@@ -159,6 +159,6 @@ v1.6.25 修复自动检查未启动的问题。Windows 安装版和可写目录�
 
 ### 手机端构建
 
-Android 和 iOS 使用与 Windows 相同的小镇资源。[下载 Android v1.6.36 测试 APK](https://github.com/lambily555/hamster-pet/releases/download/v1.6.36/hamster-pet-android-test-1.6.36.apk)。APK 使用调试签名，面向测试分发。Android 源码需要 JDK 21 和 Android SDK 36。进入 mobile 后安装依赖并运行 pnpm sync，再在 android 目录运行 Gradle 的 assembleDebug 生成测试 APK。iOS 工程可在 macOS 的 Xcode 中构建，安装到真机需要 Apple 签名。
+Android 和 iOS 使用与 Windows 相同的小镇资源。[下载 Android v1.6.37 测试 APK](https://github.com/lambily555/hamster-pet/releases/download/v1.6.37/hamster-pet-android-test-1.6.37.apk)。APK 使用调试签名，面向测试分发。Android 源码需要 JDK 21 和 Android SDK 36。进入 mobile 后安装依赖并运行 pnpm sync，再在 android 目录运行 Gradle 的 assembleDebug 生成测试 APK。iOS 工程可在 macOS 的 Xcode 中构建，安装到真机需要 Apple 签名。
 
 保存 AI 对话设置时会校验 API 地址，并尝试通过模型列表确认密钥和模型。该检查不会发送聊天内容。自定义服务缺少模型列表时会提示未验证。AI 回复跟随主页语言。
