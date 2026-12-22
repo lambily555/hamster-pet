@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {loadHamster} from './balanced-model.js';
 
 const canvas = document.querySelector('#hamster3d');
+canvas.style.visibility = 'hidden';
 const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
 renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio, 2), 3));
 renderer.setClearColor(0x000000, 0);
@@ -31,6 +32,8 @@ modelRig.rotation.order = 'YXZ';
 stage.add(modelRig);
 
 let model = null;
+let initialFrames = 0;
+let initialFrameReady = false;
 const bones = {};
 const base = new Map();
 let selectedOutfit = window.__pet3dOutfit?.form === '3d' ? (window.__pet3dOutfit.outfit || 'none') : 'none';
@@ -302,5 +305,12 @@ function animate(now) {
   requestAnimationFrame(animate);
   pose(now * 0.001, (now - stateAt) * 0.001);
   renderer.render(scene, camera);
+  if (model && !initialFrameReady && canvas.getBoundingClientRect().width > 1) {
+    if (++initialFrames >= 3) {
+      initialFrameReady = true;
+      canvas.style.visibility = 'visible';
+      window.petAPI?.modelReady?.();
+    }
+  }
 }
 requestAnimationFrame(animate);

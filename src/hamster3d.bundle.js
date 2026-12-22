@@ -35572,6 +35572,7 @@ void main() {
 
   // src/hamster3d.js
   var canvas = document.querySelector("#hamster3d");
+  canvas.style.visibility = "hidden";
   var renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
   renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio, 2), 3));
   renderer.setClearColor(0, 0);
@@ -35598,6 +35599,8 @@ void main() {
   modelRig.rotation.order = "YXZ";
   stage.add(modelRig);
   var model = null;
+  var initialFrames = 0;
+  var initialFrameReady = false;
   var bones = {};
   var base = /* @__PURE__ */ new Map();
   var selectedOutfit = window.__pet3dOutfit?.form === "3d" ? window.__pet3dOutfit.outfit || "none" : "none";
@@ -35893,6 +35896,13 @@ void main() {
     requestAnimationFrame(animate);
     pose(now * 1e-3, (now - stateAt) * 1e-3);
     renderer.render(scene, camera);
+    if (model && !initialFrameReady && canvas.getBoundingClientRect().width > 1) {
+      if (++initialFrames >= 3) {
+        initialFrameReady = true;
+        canvas.style.visibility = "visible";
+        window.petAPI?.modelReady?.();
+      }
+    }
   }
   requestAnimationFrame(animate);
 })();

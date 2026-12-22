@@ -1,3 +1,8 @@
+## v1.6.41
+
+- 桌面 3D 完成前三帧渲染后主动刷新透明窗口，移除重复 CSS 投影。针对启动时截图后变清晰的现象。
+- Refresh the transparent window after the first three rendered frames and remove the duplicate CSS shadow filter.
+
 ## v1.6.40
 
 - 优化桌面 3D 毛发噪点、分辨率和启动时着色器预编译，调整双眼高光，补充尾部短绒。Android 测试包沿用 v1.6.39。

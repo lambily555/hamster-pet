@@ -1,6 +1,7 @@
 const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('petAPI', {
   hide: () => ipcRenderer.send('hide-pet'),
+  modelReady: () => ipcRenderer.send('pet-3d-ready'),
   onKeyboard: (callback) => ipcRenderer.on('keyboard-activity', callback),
   onIdle: (callback) => ipcRenderer.on('idle-seconds', (_event, seconds) => callback(seconds)),
   dragStart: () => ipcRenderer.send('drag-start'),

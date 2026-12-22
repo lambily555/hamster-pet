@@ -560,6 +560,15 @@ app.whenReady().then(() => {
 app.on('window-all-closed', (event) => event.preventDefault());
 app.on('before-quit', () => { isQuitting = true; clearInterval(dragTimer); clearInterval(idleSecondsTimer); stopWandering(); inputWatcher?.kill(); globalShortcut.unregisterAll(); });
 ipcMain.on('hide-pet', () => { petHiddenByUser=true; win?.hide(); });
+ipcMain.on('pet-3d-ready', event => {
+  if (!win || win.isDestroyed() || event.sender !== win.webContents) return;
+  const contents = win.webContents;
+  // Repaint the transparent window once after the model is fully rendered.
+  contents.invalidate();
+  setTimeout(() => {
+    if (!contents.isDestroyed()) contents.invalidate();
+  }, 120);
+});
 ipcMain.on('mouse-passthrough', (_event, passthrough) => win?.setIgnoreMouseEvents(dragActive ? false : passthrough, { forward: true }));
 ipcMain.handle('settings-get', () => settings);
 ipcMain.handle('settings-save', (_event, next) => saveSettings(next));

@@ -5,7 +5,7 @@ body { -webkit-app-region:no-drag; }
 .pet { --rx:0deg; --ry:0deg; position:absolute; inset:14px 5px 0; perspective:700px; touch-action:none; }
 .pet:active { cursor:default; }
 .actor { position:absolute; left:50%; bottom:0; width:300px; height:320px; margin-left:-150px; transform:scale(var(--pet-scale)); transform-origin:50% 100%; }
-#hamster3d{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;filter:drop-shadow(0 12px 9px rgba(42,30,24,.24))}
+#hamster3d{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
 #realCutout{display:none;position:absolute;left:5px;bottom:15px;width:290px;height:290px;object-fit:contain;z-index:3;pointer-events:none;filter:drop-shadow(0 10px 8px rgba(42,30,24,.22));transform-origin:50% 82%;will-change:transform;image-rendering:auto}
 #aiDramaCutout{display:none;position:absolute;left:5px;bottom:15px;width:290px;height:290px;object-fit:contain;z-index:3;pointer-events:none;filter:drop-shadow(0 11px 8px rgba(42,30,24,.24));transform-origin:50% 82%;will-change:transform;image-rendering:auto}
 .food-prop{display:none;position:absolute;z-index:6;left:117px;bottom:69px;width:76px;height:76px;object-fit:contain;pointer-events:none;filter:drop-shadow(0 4px 3px rgba(48,31,19,.28));transform-origin:50% 78%}.food-prop.show{display:block}
