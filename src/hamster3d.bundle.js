@@ -35517,6 +35517,16 @@ void main() {
     scene2.traverse((obj) => {
       if (!obj.isMesh) return;
       const geo = obj.geometry.clone().applyMatrix4(obj.matrixWorld);
+      if (obj.name.startsWith("Paw")) {
+        const { position, color } = geo.attributes;
+        const cream = new Color(13086875), tip = new Color();
+        for (let i = 0; i < position.count; i++) {
+          const toe = MathUtils.smoothstep(position.getZ(i), 0.075, 0.145);
+          const ankle = MathUtils.smoothstep(position.getY(i), 0.025, 0.09);
+          tip.fromBufferAttribute(color, i).lerp(cream, 0.92 - 0.56 * toe).multiplyScalar(0.81 - 0.39 * ankle);
+          color.setXYZ(i, tip.r, tip.g, tip.b);
+        }
+      }
       if (obj.name.startsWith("Corneal")) geo.translate(0, 0, 6e-3);
       if (!groups.has(obj.material)) groups.set(obj.material, []);
       groups.get(obj.material).push(geo);

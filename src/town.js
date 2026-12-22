@@ -3,7 +3,8 @@ import {createTownSky} from './town-sky.js';
 import {createTownMeadow} from './town-meadow.js';
 import {installKnowledgeForest,createKnowledgeForestLandscape} from './knowledge-forest.js';
 import './town-phone-model.js';
-import {queueResidentModel} from './town-resident-models.js';
+import {applyResidentCoat} from './town-resident-coats.js';
+import {queueResidentModel,assignTownModels,residentAppearance,loadResident,setupResident,animateTrialResident} from './town-resident-models.js';
 import {createBoundaryTrees} from './town-trees.js';
 import {applyBuildingSurface,finishBuildingSurfaces} from './town-surfaces.js';
 import {worldMaterial,applyWorldSurface,finishWorldSurfaces} from './town-world-surfaces.js';
@@ -92,25 +93,57 @@ function roundedBuilding(name, x, z, color) {
   group.traverse(o=>o.userData.place=name); return group;
 }
 
-let hamsterAsset,hamsterBounds;
+let hamsterAsset;
+const hamsterBounds=new WeakMap();
 const loadHamster=()=>hamsterAsset??=loadBalanced();
 
-function hamster(coat='three-line') {
+function hamster(coat='three-line',resident=null) {
   const rig=new THREE.Group();
-  setHamsterCoat(rig,coat);
-  rig.userData.ready=loadHamster().then(asset=>queueResidentModel(()=>{
-    const model=clone(asset),joints=[],bones={};
+  dressResident(rig,resident,coat);
+  return rig;
+}
+
+function dressResident(rig,resident,initialCoat='three-line'){
+  const {variant,coat}=resident?residentAppearance(resident):{variant:'balanced',coat:initialCoat};
+  const data=rig.userData;
+  setHamsterCoat(rig,coat,resident?.ageYears);
+  if(data.requestedModel===variant){
+    if(data.model&&data.variant===variant&&variant!=='balanced')applyResidentCoat(data.model,coat,variant);
+    return;
+  }
+  data.requestedModel=variant;
+  const pending=variant==='balanced'?loadHamster():loadResident(variant);
+  const ready=data.ready=pending.then(asset=>queueResidentModel(()=>{
+    if(data.ready!==ready||data.forestDisposed)return;
+    const model=clone(asset.scene||asset),joints=[],bones={};
     model.traverse(child=>{if(child.isBone){const name=child.name.startsWith('mixamorig')&&!child.name.startsWith('mixamorig:')?child.name.replace(/^mixamorig/,'mixamorig:'):child.name;bones[name]={bone:child,base:child.quaternion.clone()};if(/Arm|Leg|Hand|Foot/.test(name))joints.push(bones[name])}if(!child.isMesh)return;child.castShadow=true;child.receiveShadow=true;
-      if(child.name==='material')child.material=furMaterial(rig.userData.coat,rig.userData.furAge||0);
+      if(variant!=='balanced')child.material=Array.isArray(child.material)?child.material.map(m=>m.clone()):child.material.clone();
+      else if(child.name==='material')child.material=furMaterial(rig.userData.coat,rig.userData.furAge||0);
     });
-    const box=hamsterBounds??=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3()),scale=.62/Math.max(size.x,size.y,size.z);
+    const box=hamsterBounds.get(asset)??new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3()),scale=.62/Math.max(size.x,size.y,size.z);
+    hamsterBounds.set(asset,box);
+    if(data.model){
+      data.modelTrial?.mixer.stopAllAction();
+      data.model.removeFromParent();
+      data.model.traverse(o=>{
+        o.skeleton?.dispose();
+        if(o.isMesh&&data.variant!=='balanced')for(const m of [].concat(o.material))m.dispose();
+      });
+    }
+    data.modelTrial=null;data.variant=variant;data.trialRequested=variant==='balanced'?null:variant;
     model.scale.setScalar(scale);model.position.set(-center.x*scale,-box.min.y*scale,-center.z*scale);rig.add(model);
     model.updateMatrixWorld(true);
+    Object.assign(data,{model,bones});
+    if(variant!=='balanced')setupResident(rig,asset,variant,box,size,center);
     const leftHand=bones['mixamorig:LeftHand']?.bone,rightHand=bones['mixamorig:RightHand']?.bone,forepawSpan=leftHand&&rightHand?leftHand.getWorldPosition(new THREE.Vector3()).distanceTo(rightHand.getWorldPosition(new THREE.Vector3())):null;
-    rig.userData.joints=joints;rig.userData.bones=bones;rig.userData.model=model;rig.userData.modelBase=model.rotation.clone();rig.userData.armTucked=true;rig.userData.forepawSpan=forepawSpan;rig.userData.loaded=true;
+    rig.userData.joints=joints;rig.userData.modelBase=model.rotation.clone();rig.userData.armTucked=true;rig.userData.forepawSpan=forepawSpan;rig.userData.loaded=true;
     document.querySelector('#townScene').dataset.model='loaded';
-  })).catch(()=>{document.querySelector('#townActivity').textContent='鼠鼠模型加载失败，请返回后重新进入。'});
-  return rig;
+  })).catch(error=>{
+    if(data.ready!==ready)return;
+    console.warn('Hamster model failed',variant,error);
+    if(variant!=='balanced')dressResident(rig,null);
+    else document.querySelector('#townActivity').textContent='鼠鼠模型加载失败，请返回后重新进入。';
+  });
 }
 
   async function residentPortraits(candidates){
@@ -129,6 +162,7 @@ window.createTownResidentPortraits=residentPortraits;
     const step=actor?time*8:progress*5.5;const frontLeft=Math.sin(step)*blend,frontRight=-frontLeft,hindLeft=frontRight,hindRight=frontLeft;
     const lift=value=>Math.max(0,value),plant=value=>Math.max(0,-value);
     rig.userData.walkBob=Math.abs(Math.sin(step*2))*.004*blend;rig.position.y+=rig.userData.walkBob;
+    if(rig.userData.modelTrial){animateTrialResident(rig,time,actor||{moving});return}
     const model=rig.userData.model;if(model){const base=rig.userData.modelBase;model.rotation.set(base.x+.035*blend,base.y,base.z+Math.sin(step)*.012*blend)}
     poseBone(rig,'LeftArm',frontLeft*.48-.08*blend,0,-.05*blend);poseBone(rig,'RightArm',frontRight*.48-.08*blend,0,.05*blend);
     poseBone(rig,'LeftForeArm',-.12*blend-lift(frontLeft)*.58+plant(frontLeft)*.1);poseBone(rig,'RightForeArm',-.12*blend-lift(frontRight)*.58+plant(frontRight)*.1);
@@ -141,7 +175,7 @@ window.createTownResidentPortraits=residentPortraits;
   }
 let forestUI;
 function forestController(){
-  const forestModels={create:hamster,appearance:(rig,n)=>{setHamsterCoat(rig,n.coat,n.ageYears);rig.scale.setScalar(window.TownSimulation.growthScale(n.ageYears??.7))},animate:(rig,time,moving)=>{const {x,y,z}=rig.position,heading=rig.rotation.y;walk(rig,time,0,x,z,{moving,heading});rig.position.y+=y}};
+  const forestModels={create:hamster,appearance:(rig,n)=>{dressResident(rig,n);rig.scale.setScalar(window.TownSimulation.growthScale(n.ageYears??.7))},animate:(rig,time,moving)=>{const {x,y,z}=rig.position,heading=rig.rotation.y;walk(rig,time,0,x,z,{moving,heading});rig.position.y+=y}};
   return forestUI??=installKnowledgeForest(forestModels);
 }
 function createTownTerrain(scene){
@@ -191,7 +225,7 @@ function init() {
   const roles=['跑轮管理员','医生','零食店主','广场邻居','纪念馆管理员','小屋邻居','园丁','礼仪师','守墓人'];
   const residents=[];
   function addResident(i){
-    const npc=hamster();npc.userData.npcIndex=i;npc.traverse(child=>child.userData.npcIndex=i);scene.add(npc);clickable.push(npc);
+    const npc=hamster(undefined,worldState.npcs[i]);npc.userData.npcIndex=i;npc.traverse(child=>child.userData.npcIndex=i);scene.add(npc);clickable.push(npc);
     const tag=document.createElement('button');tag.className='town-label town-npc-label';tag.hidden=true;tag.textContent=roles[i]||'新邻居';host.appendChild(tag);
     tag.onclick=()=>focusResident(i);
     return {rig:npc,tag};
@@ -398,7 +432,7 @@ function init() {
       if(!bubble.hidden){bubble.style.left=c.x+'px';bubble.style.top=y+'px';occupied.push(rect)}
     }
   }
-  function syncPups(){const list=(worldState.offspring||[]).filter(p=>p.alive!==false),ids=new Set(list.map(p=>p.id));for(const [id,item] of pups){if(!ids.has(id)){life.remove(id);scene.remove(item.rig);const hitIndex=clickable.indexOf(item.rig);if(hitIndex>=0)clickable.splice(hitIndex,1);if(focusedPup===id)clearFocus();item.tag.remove();pups.delete(id)}}list.forEach((data,index)=>{let item=pups.get(data.id);if(!item){const rig=hamster(data.coat),tag=document.createElement('button');tag.type='button';tag.className='town-label town-npc-label town-pup-label';tag.hidden=true;tag.dataset.pupId=data.id;tag.onclick=()=>focusPup(data.id);rig.userData.pupId=data.id;clickable.push(rig);host.appendChild(tag);scene.add(rig);item={rig,tag};pups.set(data.id,item)}item.data=data;item.index=index;setHamsterCoat(item.rig,data.coat,data.ageYears);item.rig.scale.setScalar(window.TownSimulation.growthScale(data.ageYears));item.rig.visible=!indoorNames.includes(activePlace)||activePlace==='鼠鼠小屋';item.tag.textContent=`${data.name} · ${data.stage}`;item.tag.title=`${(data.parents||['鼠鼠',data.parent]).filter(Boolean).join('与')}的孩子`;})}
+  function syncPups(){const list=(worldState.offspring||[]).filter(p=>p.alive!==false),ids=new Set(list.map(p=>p.id));for(const [id,item] of pups){if(!ids.has(id)){life.remove(id);scene.remove(item.rig);const hitIndex=clickable.indexOf(item.rig);if(hitIndex>=0)clickable.splice(hitIndex,1);if(focusedPup===id)clearFocus();item.tag.remove();pups.delete(id)}}list.forEach((data,index)=>{let item=pups.get(data.id);if(!item){const rig=hamster(undefined,data),tag=document.createElement('button');tag.type='button';tag.className='town-label town-npc-label town-pup-label';tag.hidden=true;tag.dataset.pupId=data.id;tag.onclick=()=>focusPup(data.id);rig.userData.pupId=data.id;clickable.push(rig);host.appendChild(tag);scene.add(rig);item={rig,tag};pups.set(data.id,item)}item.data=data;item.index=index;dressResident(item.rig,data);item.rig.scale.setScalar(window.TownSimulation.growthScale(data.ageYears));item.rig.visible=!indoorNames.includes(activePlace)||activePlace==='鼠鼠小屋';item.tag.textContent=`${data.name} · ${data.stage}`;item.tag.title=`${(data.parents||['鼠鼠',data.parent]).filter(Boolean).join('与')}的孩子`;})}
   indoorNames.forEach(name=>buildRoom(name));const petCompanions=createPetCompanions({scene,rooms:roomCache,models:placeModels,clickable});clearRoom();roomCache.forEach(indoor=>indoor.visible=false);const roomBounds=new Map(indoorNames.map(name=>[name,new THREE.Box3().setFromObject(placeModels.get(name))]));
   const clock=new THREE.Clock(),viewArea=new THREE.Frustum(),viewMatrix=new THREE.Matrix4();let previousTime=0,lastShadowTime=-Infinity;
   // Keep the light count stable as the camera moves, avoiding shader recompiles.
@@ -450,8 +484,8 @@ function init() {
 
   function applyWorld(next={}){
 
-    refreshRegionNames();const oldWeather=worldState.weather?.name,oldBoard=worldState.schoolBoard;worldState=next;forestUI?.syncResidents(next);roomCache.get('宠物之家')?.userData.syncPets(next.petHome);roomCache.get('鼠鼠小屋')?.userData.syncPets(next.petHome);petCompanions.sync(next);setLookSensitivity(next.lookSensitivity??1);if(oldBoard!==next.schoolBoard){buildRoom('鼠鼠学校',true);if(activePlace&&indoorNames.includes(activePlace))buildRoom(activePlace)}playerTools.hidden=false;playerTools.querySelector('[data-player-enter]').disabled=next.alive===false;const night=['夜晚','深夜'].includes(next.part),dusk=next.part==='傍晚',lampsOn=night||dusk,sky=new THREE.Color(night?0x334766:dusk?0xc1a1a9:next.weather?.name==='小雨'?0x9daebd:0xbacfe2);updateSky(next.weather?.name,night,dusk);scene.background.copy(sky);scene.fog.color.copy(sky);ambient.color.set(night?0xb3c7ef:dusk?0xffe0d0:0xdcecff);ambient.groundColor.set(0x858065);ambient.intensity=(night?.65:dusk?.95:1.18)*(next.weather?.light||1);sun.intensity=(night?.38:dusk?1.35:2.8)*(next.weather?.light||1);sun.color.set(night?0x7995c2:dusk?0xffb66f:0xffe4bd);lampBulbs.forEach(({material,light,pool})=>{material.emissiveIntensity=lampsOn?(night?1.8:1.6):0;pool.visible=lampsOn;light.intensity=lampsOn?7:0;pool.material.opacity=lampsOn?(night?.035:.07):0});document.body.dataset.townPart=next.part||'';
-    setHamsterCoat(pet,next.mainCoat,next.ageYears);syncResidents();syncPups();syncLife();life.setOuting(next.outing);life.setRestaurantBills(next.restaurant?.bills||{});if(window.TownSimulation.mainSleeping({...next,currentActivity:next.activity})&&firstPerson)stopFirstPerson();life.setResting(next.sleepRequested||next.autoSleep,!!next.hospitalized);life.setCelebration(next.celebration||null);life.setFamilyPlans(next.familyPlans||[]);life.setPetInvitations(next.petHome?.invites||[]);placeModels.get('中心广场').userData.setEvent(next.celebration);placeModels.get('小菜园').userData.setGrowth(next.gardenProgress??.5);pet.scale.setScalar(window.TownSimulation.growthScale(next.ageYears??.7));pet.visible=!firstPerson&&(next.alive!==false||next.pendingFarewell?.phase!=='buried');residents.forEach((resident,i)=>{const data=next.npcs?.[i],inside=indoorNames.includes(activePlace);setHamsterCoat(resident.rig,data?.coat,data?.ageYears);resident.rig.visible=data?.alive!==false&&(!inside||data?.place===activePlace);resident.tag.textContent=data?`${data.name} ${data.sex==='male'?'♂':'♀'}`:roles[i]});
+    refreshRegionNames();const oldWeather=worldState.weather?.name,oldBoard=worldState.schoolBoard;worldState=next;assignTownModels(next);forestUI?.syncResidents(next);roomCache.get('宠物之家')?.userData.syncPets(next.petHome);roomCache.get('鼠鼠小屋')?.userData.syncPets(next.petHome);petCompanions.sync(next);setLookSensitivity(next.lookSensitivity??1);if(oldBoard!==next.schoolBoard){buildRoom('鼠鼠学校',true);if(activePlace&&indoorNames.includes(activePlace))buildRoom(activePlace)}playerTools.hidden=false;playerTools.querySelector('[data-player-enter]').disabled=next.alive===false;const night=['夜晚','深夜'].includes(next.part),dusk=next.part==='傍晚',lampsOn=night||dusk,sky=new THREE.Color(night?0x334766:dusk?0xc1a1a9:next.weather?.name==='小雨'?0x9daebd:0xbacfe2);updateSky(next.weather?.name,night,dusk);scene.background.copy(sky);scene.fog.color.copy(sky);ambient.color.set(night?0xb3c7ef:dusk?0xffe0d0:0xdcecff);ambient.groundColor.set(0x858065);ambient.intensity=(night?.65:dusk?.95:1.18)*(next.weather?.light||1);sun.intensity=(night?.38:dusk?1.35:2.8)*(next.weather?.light||1);sun.color.set(night?0x7995c2:dusk?0xffb66f:0xffe4bd);lampBulbs.forEach(({material,light,pool})=>{material.emissiveIntensity=lampsOn?(night?1.8:1.6):0;pool.visible=lampsOn;light.intensity=lampsOn?7:0;pool.material.opacity=lampsOn?(night?.035:.07):0});document.body.dataset.townPart=next.part||'';
+    setHamsterCoat(pet,'three-line',next.ageYears);syncResidents();syncPups();syncLife();life.setOuting(next.outing);life.setRestaurantBills(next.restaurant?.bills||{});if(window.TownSimulation.mainSleeping({...next,currentActivity:next.activity})&&firstPerson)stopFirstPerson();life.setResting(next.sleepRequested||next.autoSleep,!!next.hospitalized);life.setCelebration(next.celebration||null);life.setFamilyPlans(next.familyPlans||[]);life.setPetInvitations(next.petHome?.invites||[]);placeModels.get('中心广场').userData.setEvent(next.celebration);placeModels.get('小菜园').userData.setGrowth(next.gardenProgress??.5);pet.scale.setScalar(window.TownSimulation.growthScale(next.ageYears??.7));pet.visible=!firstPerson&&(next.alive!==false||next.pendingFarewell?.phase!=='buried');residents.forEach((resident,i)=>{const data=next.npcs?.[i],inside=indoorNames.includes(activePlace);dressResident(resident.rig,data);resident.rig.visible=data?.alive!==false&&(!inside||data?.place===activePlace);resident.tag.textContent=data?`${data.name} ${data.sex==='male'?'♂':'♀'}`:roles[i]});
     if(oldWeather!==next.weather?.name){while(weatherFx.children.length){const child=weatherFx.children[0];child.geometry.dispose();child.material.dispose();weatherFx.remove(child)}
     if(next.weather?.name==='小雨'){const points=[];for(let i=0;i<520;i++){const x=(Math.random()-.5)*36,y=.35+Math.random()*12,z=(Math.random()-.5)*36;points.push(x,y,z,x+.025,y-.3,z)}const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(points,3));weatherFx.add(new THREE.LineSegments(geometry,new THREE.LineBasicMaterial({color:0xbedbea,transparent:true,opacity:.85,depthWrite:false})))}
     }

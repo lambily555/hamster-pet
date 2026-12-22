@@ -1,6 +1,6 @@
 {
   "name": "hamster-pet-mobile",
-  "version": "1.6.37",
+  "version": "1.6.39",
   "private": true,
   "scripts": {
     "build": "node scripts/build.cjs",

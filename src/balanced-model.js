@@ -53,6 +53,16 @@ export function bindHamster(scene){
   scene.traverse(obj=>{
     if(!obj.isMesh)return;
     const geo=obj.geometry.clone().applyMatrix4(obj.matrixWorld);
+    if(obj.name.startsWith('Paw')){
+      const {position,color}=geo.attributes;
+      const cream=new T.Color(0xc7b09b),tip=new T.Color();
+      for(let i=0;i<position.count;i++){
+        const toe=T.MathUtils.smoothstep(position.getZ(i),.075,.145);
+        const ankle=T.MathUtils.smoothstep(position.getY(i),.025,.09);
+        tip.fromBufferAttribute(color,i).lerp(cream,.92-.56*toe).multiplyScalar(.81-.39*ankle);
+        color.setXYZ(i,tip.r,tip.g,tip.b);
+      }
+    }
     if(obj.name.startsWith('Corneal'))geo.translate(0,0,.006);
     if(!groups.has(obj.material))groups.set(obj.material,[]);
     groups.get(obj.material).push(geo);

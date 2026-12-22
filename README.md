@@ -119,7 +119,7 @@ NPC日常动态也会按活动地点配小镇实景图；图片按需生成并�
 
 
 ## 便携版创建桌面快捷方式
-将 Release 中的 create-desktop-shortcut.cmd 与 hamster-pet-portable-1.6.38.exe 放在同一文件夹后，双击 create-desktop-shortcut.cmd。脚本只创建当前用户的桌面快捷方式，不启动程序；已有同名快捷方式时会提示，不会覆盖。请先把便携程序放到固定位置，移动文件夹后需删除旧快捷方式再重新创建。便携版是 Windows 免安装版，不是手机版。
+将 Release 中的 create-desktop-shortcut.cmd 与 hamster-pet-portable-1.6.39.exe 放在同一文件夹后，双击 create-desktop-shortcut.cmd。脚本只创建当前用户的桌面快捷方式，不启动程序；已有同名快捷方式时会提示，不会覆盖。请先把便携程序放到固定位置，移动文件夹后需删除旧快捷方式再重新创建。便携版是 Windows 免安装版，不是手机版。
 
 
 ## 知识森林 / Forest of Knowledge
@@ -133,17 +133,17 @@ Explore five woodland camps with 15 hamster-care questions, explanations, a save
 
 ## 三线仓鼠 3D 模型 / Dwarf hamster model
 
-v1.6.37 源码使用项目作者的仓鼠照片和腾讯混元生成的基础网格，经 Blender 调整体型、爪部和眼睛高光后导出实时版。桌面 3D 形态、小镇主鼠、居民、幼鼠及知识森林访客共用 balanced.glb。运行时绑定骨骼，分别驱动转头、前爪动作和交替步态。为控制多人同屏开销，小镇使用烘焙自贴图的顶点颜色和背纹，桌面近景额外加载 balanced-fur.bin 的精简毛发。真实动态与仿真形态保持不变。旧安装包不含本次替换。
+v1.6.39 桌面与小镇主鼠固定使用 Balanced 本色。模型以作者的仓鼠照片和腾讯混元基础网格为起点，经 Blender 调整并绑定骨骼。桌面近景的脚背增加短绒。
 
-The desktop 3D pet, town residents, pups and forest visitors share a lightweight dwarf hamster based on the owner's photos and a Tencent Hunyuan mesh refined in Blender. Runtime skinning drives the head, paws and gait. The town uses baked vertex colors. The desktop close-up adds a reduced fur layer. Older installers do not include this change.
+The desktop and town player use the natural Balanced coat. Close-up desktop paws now have short fur.
 
 ### 历史版本 v1.6.6 居民模型试用（已替换） / Previous resident models (superseded)
 
-源码现包含两款新模型：Mint Pet Hamster（CC0）及Hariidesu的Sketchfab hamster（CC BY 4.0）。每款最多分配给10位在世居民，居民不足20位时按现有人数均衡分配，不生成额外人口。模型与毛色写入居民资料，重载或排序不换模；主鼠不替换，森林中的同一居民保持一致。Mint款有银白、布丁、灰黑、灰紫毛色；金丝熊款有巧波（巧克力白斑）、火波（橙红白斑）、锈色、本色、奶油、黑色和银白。配色是游戏外观，不模拟真实品种遗传。加载失败保留原模型。
+在世居民按 Balanced、Sketchfab 金丝熊、Mint 动漫鼠和 Booth 四款均分，主鼠除外。Balanced 有三线本色、紫仓灰、布丁淡黄白和银狐白。布丁以奶白为主，头顶和背部呈淡黄色。分配只影响显示。Mint Pet Hamster 为 CC0，Hariidesu 的 Sketchfab hamster 为 CC BY 4.0。
 
 两款均使用12骨骼蒙皮及行走、待机、坐下、侧躺睡觉、轻幅度招手五种基础动作。Sketchfab款由403,963面减至39,999面，保留原贴图。这是基础动作试用，尚无眨眼、嘴型或独立手指动作，睡觉未制作闭眼。这些更新纳入 Windows v1.6.6。
 
-The source now includes both Mint Pet Hamster (CC0) and Hariidesu's Sketchfab hamster (CC BY 4.0). Up to ten living residents use each model, balanced when fewer than twenty residents are available, without creating new residents. Assignments and coat colors persist in resident records; the main hamster is excluded. Mint has four coat colors, and the Syrian model has chocolate-banded, orange-banded, rust, golden, cream, black and silver coats. These are game appearances, not a biological genetics model. Both have twelve-bone skins and five basic skeletal clips; no facial, eyelid or finger animation. The Sketchfab runtime mesh has 39,999 triangles. Included in the Windows v1.6.6 release.
+Living residents are split evenly among Balanced, Sketchfab (Hariidesu, CC BY 4.0), Mint (CC0) and Booth. The Balanced pudding coat is mostly ivory with pale yellow on the crown and back.
 
 Sources: [Mint](https://mint.gg/free-3d-models/pet-hamster), [hamster by Hariidesu](https://sketchfab.com/3d-models/hamster-e9b90769611e41cdb28476d9f0284ff5). Attribution, licenses and modifications: [asset licenses](ASSETS_LICENSE.md) and [Sketchfab derivative notice](assets/models/sketchfab-hamster/LICENSE.md).
 

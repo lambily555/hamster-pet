@@ -1,3 +1,8 @@
+## v1.6.39
+
+- 主鼠保留本色，居民均分四款模型。布丁改为奶白为主、头顶和背部淡黄，桌面脚背增加短绒。
+- Four resident models, a mostly white pudding coat with pale yellow markings and short fur on desktop paws.
+
 ## v1.6.38
 
 - Windows 3D 鼠鼠可以拖到屏幕四角和任务栏区域。移动端沿用 v1.6.37。

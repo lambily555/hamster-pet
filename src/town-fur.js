@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-const palettes={silver:[0xcdd0d5,0xfffdf7],pudding:[0xd1a04e,0xfffae9],'three-line':[0x41454d,0xe2e1d9],violet:[0x77758e,0xece9f0],chocolate:[0x654332,0xfff6e6],fire:[0xc15c24,0xfff6e6],rust:[0x994b2a,0xf4dfbe],golden:[0xad7438,0xf6e5bf],cream:[0xdac39a,0xfff8e9],black:[0x25252b,0xa4a0a0]};
+const palettes={silver:[0xcdd0d5,0xfffdf7],pudding:[0xf5d58c,0xfffefa],'three-line':[0x41454d,0xe2e1d9],violet:[0x777681,0xece9f0],chocolate:[0x654332,0xfff6e6],fire:[0xc15c24,0xfff6e6],rust:[0x994b2a,0xf4dfbe],golden:[0xad7438,0xf6e5bf],cream:[0xdac39a,0xfff8e9],black:[0x25252b,0xa4a0a0]};
 
 const materials=new Map();
 export function furMaterial(coat='three-line',age=0){
@@ -14,13 +14,25 @@ export function furMaterial(coat='three-line',age=0){
   }
   if(coat!=='three-line')material.onBeforeCompile=shader=>{
     shader.uniforms.coatDark={value:new THREE.Color(dark)};shader.uniforms.coatLight={value:new THREE.Color(light)};
-    shader.fragmentShader='uniform vec3 coatDark;\nuniform vec3 coatLight;\n'+shader.fragmentShader;
+    shader.vertexShader='varying vec3 coatPosition;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ncoatPosition=position;');
+    shader.fragmentShader='varying vec3 coatPosition;\nuniform vec3 coatDark;\nuniform vec3 coatLight;\n'+shader.fragmentShader;
     shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
       // Keep the texture's pink skin and dark facial details; recolor only neutral fur.
       float furLight=dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722));
       float skin=smoothstep(0.05,0.14,diffuseColor.r-diffuseColor.g*1.4);
-      float furMask=(1.0-skin)*smoothstep(0.015,0.055,furLight);
-      vec3 coat=mix(coatDark,coatLight,clamp(furLight/0.78,0.0,1.0));
+      vec3 p=vec3(abs(coatPosition.x),coatPosition.yz);
+      float eyes=smoothstep(.035,.065,distance(p,vec3(.106,.924,.196)));
+      float nose=smoothstep(.037,.075,distance(p,vec3(0.,.738,.335)));
+      float hands=smoothstep(.044,.092,distance(p,vec3(.088,.47,.275)));
+      float furMask=(1.0-skin)*eyes*nose*hands;
+      float bib=smoothstep(.14,.26,p.z)*(1.-smoothstep(.55,.72,p.y));
+      float white=max(bib*.88,smoothstep(.055,.52,furLight));
+      ${coat==='pudding'?`
+        float crown=smoothstep(.75,.96,p.y+.12*furLight-.37*p.x);
+        float back=smoothstep(.04,.19,-p.z+.14*p.y-.23*p.x-.12*furLight)*smoothstep(.12,.36,p.y);
+        white=max(white,1.-max(crown,back));
+      `:''}
+      vec3 coat=mix(coatDark,coatLight,white)*(.68+.53*sqrt(furLight));
       diffuseColor.rgb=mix(diffuseColor.rgb,coat,furMask);
 
     `);
