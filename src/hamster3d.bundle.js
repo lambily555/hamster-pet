@@ -35527,7 +35527,18 @@ void main() {
           color.setXYZ(i, tip.r, tip.g, tip.b);
         }
       }
-      if (obj.name.startsWith("Corneal")) geo.translate(0, 0, 6e-3);
+      if (obj.name === "Short tail") {
+        const color = geo.attributes.color;
+        const tint = new Color(7892055);
+        for (let i = 0; i < color.count; i++) color.setXYZ(i, tint.r, tint.g, tint.b);
+      }
+      if (obj.name.startsWith("Corneal")) {
+        geo.computeBoundingBox();
+        const center = geo.boundingBox.getCenter(new Vector3());
+        geo.translate(-center.x, -center.y, -center.z);
+        geo.scale(1.2, 1.2, 1);
+        geo.translate(center.x, center.y, center.z + 0.018);
+      }
       if (!groups.has(obj.material)) groups.set(obj.material, []);
       groups.get(obj.material).push(geo);
     });
@@ -35562,7 +35573,7 @@ void main() {
   // src/hamster3d.js
   var canvas = document.querySelector("#hamster3d");
   var renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio, 2), 3));
   renderer.setClearColor(0, 0);
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = ACESFilmicToneMapping;
@@ -35733,6 +35744,8 @@ void main() {
     model.position.set(-center.x * scale, -box.min.y * scale - 0.58, -center.z * scale);
     modelRig.add(model);
     attachOutfits(size);
+    resize();
+    renderer.compile(scene, camera);
   }).catch((error2) => console.error("\u9F20\u9F203D\u6A21\u578B\u52A0\u8F7D\u5931\u8D25", error2));
   var shadow = new Mesh(
     new CircleGeometry(1.05, 64),

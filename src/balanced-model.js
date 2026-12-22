@@ -63,7 +63,18 @@ export function bindHamster(scene){
         color.setXYZ(i,tip.r,tip.g,tip.b);
       }
     }
-    if(obj.name.startsWith('Corneal'))geo.translate(0,0,.006);
+    if(obj.name==='Short tail'){
+      const color=geo.attributes.color;
+      const tint=new T.Color(0x786c57);
+      for(let i=0;i<color.count;i++)color.setXYZ(i,tint.r,tint.g,tint.b);
+    }
+    if(obj.name.startsWith('Corneal')){
+      geo.computeBoundingBox();
+      const center=geo.boundingBox.getCenter(new T.Vector3());
+      geo.translate(-center.x,-center.y,-center.z);
+      geo.scale(1.2,1.2,1);
+      geo.translate(center.x,center.y,center.z+.018);
+    }
     if(!groups.has(obj.material))groups.set(obj.material,[]);
     groups.get(obj.material).push(geo);
   });

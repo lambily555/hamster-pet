@@ -119,7 +119,7 @@ NPC日常动态也会按活动地点配小镇实景图；图片按需生成并�
 
 
 ## 便携版创建桌面快捷方式
-将 Release 中的 create-desktop-shortcut.cmd 与 hamster-pet-portable-1.6.39.exe 放在同一文件夹后，双击 create-desktop-shortcut.cmd。脚本只创建当前用户的桌面快捷方式，不启动程序；已有同名快捷方式时会提示，不会覆盖。请先把便携程序放到固定位置，移动文件夹后需删除旧快捷方式再重新创建。便携版是 Windows 免安装版，不是手机版。
+将 Release 中的 create-desktop-shortcut.cmd 与 hamster-pet-portable-1.6.40.exe 放在同一文件夹后，双击 create-desktop-shortcut.cmd。脚本只创建当前用户的桌面快捷方式，不启动程序；已有同名快捷方式时会提示，不会覆盖。请先把便携程序放到固定位置，移动文件夹后需删除旧快捷方式再重新创建。便携版是 Windows 免安装版，不是手机版。
 
 
 ## 知识森林 / Forest of Knowledge
@@ -133,9 +133,9 @@ Explore five woodland camps with 15 hamster-care questions, explanations, a save
 
 ## 三线仓鼠 3D 模型 / Dwarf hamster model
 
-v1.6.39 桌面与小镇主鼠固定使用 Balanced 本色。模型以作者的仓鼠照片和腾讯混元基础网格为起点，经 Blender 调整并绑定骨骼。桌面近景的脚背增加短绒。
+v1.6.39 桌面与小镇主鼠固定使用 Balanced 本色。模型以作者的仓鼠照片和腾讯混元基础网格为起点，经 Blender 调整并绑定骨骼。桌面近景的脚背和尾巴增加短绒，平滑毛发颜色和法线以减少噪点，提升画布分辨率，并调整双眼高光。
 
-The desktop and town player use the natural Balanced coat. Close-up desktop paws now have short fur.
+The desktop and town player use the natural Balanced coat. Desktop close-ups include short paw and tail fur, smoother fur shading, higher render resolution and adjusted eye highlights.
 
 ### 历史版本 v1.6.6 居民模型试用（已替换） / Previous resident models (superseded)
 

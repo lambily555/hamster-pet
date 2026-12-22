@@ -3,7 +3,7 @@ import {loadHamster} from './balanced-model.js';
 
 const canvas = document.querySelector('#hamster3d');
 const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio, 2), 3));
 renderer.setClearColor(0x000000, 0);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -159,6 +159,8 @@ loadHamster(true).then(object => {
   modelRig.add(model);
 
   attachOutfits(size);
+  resize();
+  renderer.compile(scene, camera);
 }).catch(error => console.error('鼠鼠3D模型加载失败', error));
 
 const shadow = new THREE.Mesh(

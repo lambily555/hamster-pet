@@ -1,3 +1,8 @@
+## v1.6.40
+
+- 优化桌面 3D 毛发噪点、分辨率和启动时着色器预编译，调整双眼高光，补充尾部短绒。Android 测试包沿用 v1.6.39。
+- Smooth desktop fur shading, increase rendering resolution, precompile shaders, adjust eye highlights and add short tail fur. Android test APK remains at v1.6.39.
+
 ## v1.6.39
 
 - 主鼠保留本色，居民均分四款模型。布丁改为奶白为主、头顶和背部淡黄，桌面脚背增加短绒。

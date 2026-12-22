@@ -47069,7 +47069,18 @@ void main() {
           color.setXYZ(i2, tip.r, tip.g, tip.b);
         }
       }
-      if (obj.name.startsWith("Corneal")) geo.translate(0, 0, 6e-3);
+      if (obj.name === "Short tail") {
+        const color = geo.attributes.color;
+        const tint = new Color(7892055);
+        for (let i2 = 0; i2 < color.count; i2++) color.setXYZ(i2, tint.r, tint.g, tint.b);
+      }
+      if (obj.name.startsWith("Corneal")) {
+        geo.computeBoundingBox();
+        const center = geo.boundingBox.getCenter(new Vector3());
+        geo.translate(-center.x, -center.y, -center.z);
+        geo.scale(1.2, 1.2, 1);
+        geo.translate(center.x, center.y, center.z + 0.018);
+      }
       if (!groups.has(obj.material)) groups.set(obj.material, []);
       groups.get(obj.material).push(geo);
     });
