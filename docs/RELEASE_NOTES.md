@@ -1,3 +1,8 @@
+## v1.6.42
+
+- 桌宠缩放时同步 WebGL 绘制分辨率，解决放大后需切换焦点才变清晰的问题。
+- Synchronize WebGL drawing resolution with desktop pet scaling without waiting for focus changes.
+
 ## v1.6.41
 
 - 桌面 3D 完成前三帧渲染后主动刷新透明窗口，移除重复 CSS 投影。针对启动时截图后变清晰的现象。

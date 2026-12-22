@@ -35877,15 +35877,26 @@ void main() {
     rotateBone("mixamorig:LeftUpLeg", leftLeg, 0, 0);
     rotateBone("mixamorig:RightUpLeg", rightLeg, 0, 0);
   }
+  var renderWidth = 0;
+  var renderHeight = 0;
+  var renderRatio = 0;
   function resize() {
     const rect = canvas.getBoundingClientRect();
-    const width = Math.max(1, rect.width);
-    const height = Math.max(1, rect.height);
+    const width = Math.max(1, Math.round(rect.width));
+    const height = Math.max(1, Math.round(rect.height));
+    const ratio = Math.min(Math.max(devicePixelRatio, 2), 3);
+    if (width === renderWidth && height === renderHeight && ratio === renderRatio) return;
+    renderWidth = width;
+    renderHeight = height;
+    renderRatio = ratio;
+    if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
   }
   new ResizeObserver(resize).observe(canvas);
+  window.addEventListener("resize", resize);
+  window.addEventListener("pet-3d-scale", resize);
   resize();
   window.addEventListener("pet-3d-resume", () => {
     resize();

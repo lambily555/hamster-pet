@@ -446,6 +446,7 @@ window.petAPI.onScale((value) => {
   root.setProperty('--pet-scale', value);
   root.setProperty('--pet-top', `${350 * value}px`);
   root.setProperty('--control-inverse', 1 / Math.max(.25, Number(value) || 1));
+  window.dispatchEvent(new Event('pet-3d-scale'));
 });
 function applySettings(next) {
   const previousForm=appSettings.petForm;
