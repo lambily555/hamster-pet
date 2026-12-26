@@ -284,7 +284,12 @@ function createWindow() {
   win.on('closed', () => { win = null; });
 }
 
-function restartPet() {
+function restartPet(item) {
+  if (restartWithUpdate && item) {
+    item.enabled = false;
+    item.label = '正在检查或下载更新，完成后重启…';
+    tray.setToolTip(item.label);
+  }
   const relaunch = () => {
     const portable = process.env.PORTABLE_EXECUTABLE_FILE;
     app.relaunch(portable ? { execPath: portable, args: [] } : {});

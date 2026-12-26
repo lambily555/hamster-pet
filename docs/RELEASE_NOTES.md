@@ -1,3 +1,8 @@
+## v1.6.43
+
+- 托盘重启会检查并等待更新，失败时保留普通重启。安装后验证目标版本。首次使用此修复需先升级到本版。
+- Tray restart checks for updates and waits for downloads. Verify the installed version and fall back to a normal restart when offline.
+
 ## v1.6.42
 
 - 桌宠缩放时同步 WebGL 绘制分辨率，解决放大后需切换焦点才变清晰的问题。

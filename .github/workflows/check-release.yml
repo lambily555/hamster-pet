@@ -54,5 +54,5 @@ jobs:
           $artifacts = @(Get-ChildItem release/*.exe)
           if ($artifacts.Count -ne 2) { throw 'Expected setup and portable executables' }
           $artifacts | ForEach-Object { "$( (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower() )  $($_.Name)" } | Set-Content release/SHA256SUMS.txt -Encoding utf8
-          gh release create $env:GITHUB_REF_NAME @($artifacts.FullName) release/SHA256SUMS.txt --verify-tag --title "Hamster Pet $env:GITHUB_REF_NAME" --notes-file docs/RELEASE_NOTES.md
+          gh release create $env:GITHUB_REF_NAME @($artifacts.FullName) release/SHA256SUMS.txt create-desktop-shortcut.cmd --verify-tag --title "Hamster Pet $env:GITHUB_REF_NAME" --notes-file docs/RELEASE_NOTES.md
           if ($LASTEXITCODE -ne 0) { throw 'Release upload failed' }

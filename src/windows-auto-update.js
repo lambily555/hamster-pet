@@ -36,8 +36,16 @@ try {
  }else{
   $destination=[IO.Path]::GetDirectoryName($target)
   $installer=Start-Process -FilePath $source -ArgumentList ('/S /D='+$destination) -PassThru -Wait -WindowStyle Hidden
-  if($installer.ExitCode -ne 0){throw 'Installer failed'}
+  if($installer.ExitCode -ne 0){throw ('Installer exit code '+$installer.ExitCode)}
  }
+ if($env:SHUSHU_UPDATE_PORTABLE -eq '1'){
+  if((Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash -ne $env:SHUSHU_UPDATE_HASH){throw 'Portable replacement mismatch'}
+ }else{
+  $manifest=Join-Path $destination 'resources/app/package.json'
+  $actual=(Get-Content -LiteralPath $manifest -Raw -Encoding UTF8 | ConvertFrom-Json).version
+  if($actual -ne $env:SHUSHU_UPDATE_VERSION){throw ("Installed version $actual, expected "+$env:SHUSHU_UPDATE_VERSION)}
+ }
+ Add-Content -LiteralPath $env:SHUSHU_UPDATE_LOG -Encoding UTF8 -Value ("{0} verified {1}" -f (Get-Date),$env:SHUSHU_UPDATE_VERSION) -ErrorAction SilentlyContinue
  $process=Start-Process -FilePath $target -PassThru
  if($env:SHUSHU_UPDATE_PORTABLE -eq '1'){
   Start-Sleep -Seconds 3
@@ -61,7 +69,7 @@ function startAutomaticUpdates({app,net,powerMonitor,canRestart}){
   const target=portable||app.getPath('exe');
   if(!path.isAbsolute(target)||path.extname(target).toLowerCase()!=='.exe')return;
   if(!portable&&!fs.readdirSync(path.dirname(target)).some(name=>/^uninstall.*\.exe$/i.test(name)))return;
-  let pending,working=false;
+  let pending,restart,working=false,closing=false;
   const log=path.join(app.getPath('userData'),'auto-update.log');
   const attemptFile=path.join(app.getPath('userData'),'auto-update-attempt.json');
   async function lookup(){
@@ -78,7 +86,7 @@ function startAutomaticUpdates({app,net,powerMonitor,canRestart}){
     }
   }
   async function check(){
-    if(working||pending)return;
+    if(working||pending||closing||handingOff)return;
     working=true;
     let file;
     try{
@@ -87,7 +95,7 @@ function startAutomaticUpdates({app,net,powerMonitor,canRestart}){
       if(release.draft||release.prerelease||!newer(release.tag_name,app.getVersion()))return;
       const version=release.tag_name.replace(/^v/,'');
       const previous=await fsp.readFile(attemptFile,'utf8').then(JSON.parse).catch(()=>null);
-      if(previous?.version===version&&Date.now()-previous.at<12*60*60*1000)return;
+      if(!restart&&previous?.version===version&&Date.now()-previous.at<10*60*1000)return;
       const name='hamster-pet-'+(portable?'portable':'setup')+'-'+version+'.exe';
       const url=repository+'/releases/download/v'+version+'/'+name;
       const asset=release.assets?.find(item=>item.name===name&&item.browser_download_url===url&&item.state==='uploaded');
@@ -119,6 +127,11 @@ function startAutomaticUpdates({app,net,powerMonitor,canRestart}){
     }finally{
       if(file)await fsp.unlink(file).catch(()=>{});
       working=false;
+      if(restart&&!closing&&!handingOff){
+        const fallback=restart;
+        restart=null;
+        if(!applyPending(fallback))fallback();
+      }
     }
   }
   const kickoff=setTimeout(check,30000);kickoff.unref();
@@ -133,8 +146,8 @@ function startAutomaticUpdates({app,net,powerMonitor,canRestart}){
     const command=Buffer.from(applyUpdate,'utf16le').toString('base64');
     const helper=spawn(path.join(process.env.SystemRoot||'C:\\Windows','System32','WindowsPowerShell','v1.0','powershell.exe'),
       ['-NoProfile','-NonInteractive','-EncodedCommand',command],{
-        detached:true,stdio:'ignore',windowsHide:true,
-        env:{...process.env,SHUSHU_UPDATE_TARGET:target,SHUSHU_UPDATE_SOURCE:update.file,
+        cwd:os.tmpdir(),detached:true,stdio:'ignore',windowsHide:true,
+        env:{...process.env,SHUSHU_UPDATE_VERSION:update.version,SHUSHU_UPDATE_TARGET:target,SHUSHU_UPDATE_SOURCE:update.file,
           SHUSHU_UPDATE_PID:String(process.pid),SHUSHU_UPDATE_HASH:update.digest,
           SHUSHU_UPDATE_PORTABLE:portable?'1':'0',SHUSHU_UPDATE_LOG:log}
       });
@@ -144,7 +157,13 @@ function startAutomaticUpdates({app,net,powerMonitor,canRestart}){
   }
   const apply=setInterval(()=>{if(canRestart()&&powerMonitor.getSystemIdleTime()>=180)applyPending()},15000);apply.unref();
   app.on?.('before-quit',event=>{if(applyPending())event.preventDefault()});
-  app.once('will-quit',()=>{clearTimeout(kickoff);clearInterval(schedule);clearInterval(apply);if(pending)fs.rmSync(pending.file,{force:true});});
-  return onError=>handingOff||applyPending(onError);
+  app.once('will-quit',()=>{closing=true;clearTimeout(kickoff);clearInterval(schedule);clearInterval(apply);if(pending)fs.rmSync(pending.file,{force:true});});
+  return onError=>{
+    if(handingOff||restart)return true;
+    if(pending)return applyPending(onError);
+    restart=onError;
+    check();
+    return true;
+  };
 }
 module.exports={startAutomaticUpdates};
